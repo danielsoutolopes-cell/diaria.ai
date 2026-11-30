@@ -150,6 +150,11 @@ async function startBaileys(pairingPhone = null, targetOs = 'ANDROID', fresh = f
         state.status = 'DISCONNECTED';
         state.qrCodeUrl = null;
         state.pairingCode = null;
+      } else {
+        // Reconexão automática para quedas temporárias (428 Connection Terminated, 408 Timeout, 500, etc.)
+        state.status = 'CONNECTING';
+        console.log(`[BAILEYS-SERVICE] Queda temporária (código ${code ?? 'desconhecido'}). Reconectando automaticamente em 5s...`);
+        setTimeout(() => startBaileys(null, targetOs, false), 5000);
       }
     } else if (connection === 'open') {
       console.log(`[BAILEYS-SERVICE] Conexão CONCLUÍDA com sucesso via ${targetOs}!`);
