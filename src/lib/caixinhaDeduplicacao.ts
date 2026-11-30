@@ -87,7 +87,7 @@ export function deduplicarMovimentosCaixinha(
   const porId = new Map<string, MovimentoCaixaCampo>();
   const assinaturas = new Set<string>();
 
-  const adicionarUnico = (m: MovimentoCaixaCampo) => {
+  const adicionarUnico = (m: MovimentoCaixaCampo, isSql: boolean) => {
     if (porId.has(m.id)) return;
     const encarregadoCanon = normalizarNomeTrabalhadorCanonico(
       m.encarregado,
@@ -101,7 +101,9 @@ export function deduplicarMovimentosCaixinha(
       normalizarTexto(m.descricao),
     ].join('|');
 
-    if (assinaturas.has(assinatura)) return;
+    // Nunca descartar lançamentos distintos do SQL (cada um tem UUID próprio — ex.: 2 pedágios de R$ 10,80 ou 2 abastecimentos de R$ 200 no mesmo dia).
+    // A assinatura só evita duplicidade ao mesclar o fallback legado JSONB com o SQL.
+    if (!isSql && assinaturas.has(assinatura)) return;
     assinaturas.add(assinatura);
     const emissorCanon =
       m.tipo === 'ENTRADA_PIX'
@@ -125,8 +127,8 @@ export function deduplicarMovimentosCaixinha(
     });
   };
 
-  movimentosSql.forEach(adicionarUnico);
-  movimentosJsonb.forEach(adicionarUnico);
+  movimentosSql.forEach((m) => adicionarUnico(m, true));
+  movimentosJsonb.forEach((m) => adicionarUnico(m, false));
 
   const todos = Array.from(porId.values());
 
