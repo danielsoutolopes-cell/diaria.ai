@@ -68,6 +68,7 @@ export interface PendenteItemDTO {
   sha256Hash: string | null;
   valorDiariaBase: number;
   comprovanteUrl: string | null;
+  colaboradorCadastrado?: boolean;
 }
 
 export interface MensagemPendenteDTO {
@@ -378,6 +379,7 @@ export async function GET(req: NextRequest) {
           tipo: 'PONTO',
           motivo: d.motivo_excecao || 'Apontamento via WhatsApp',
           origem: meta.origem,
+          colaboradorCadastrado: Boolean(funcInfo),
           timestampOriginal: meta.timestampOriginal,
           horarioMensagem: meta.horarioMensagem,
           mensagemOriginal: meta.mensagemOriginal,

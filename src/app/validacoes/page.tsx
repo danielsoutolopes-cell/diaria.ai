@@ -17,6 +17,7 @@ import {
   Scissors,
   ChevronDown,
   ChevronUp,
+  UserPlus,
 } from 'lucide-react';
 import { ReceiptLightbox } from '@/components/ReceiptLightbox';
 import { MemoriaAprendizadoPanel } from '@/components/MemoriaAprendizadoPanel';
@@ -46,6 +47,7 @@ interface PendenteItem {
   comprovanteUrl?: string | null;
   validadoPor?: string | null;
   validadoEm?: string | null;
+  colaboradorCadastrado?: boolean;
 }
 
 interface MensagemGrupo {
@@ -79,7 +81,42 @@ export default function ValidacoesPage() {
   const [usuarioAtual, setUsuarioAtual] = useState<string>('Patrícia Grubel');
   const [activeTenant, setActiveTenant] = useState<TenantConfig>(TENANTS.jhoston);
   const [obrasCadastradas, setObrasCadastradas] = useState<{ id: string; nome: string }[]>([]);
+  const [cadastrandoNome, setCadastrandoNome] = useState<string | null>(null);
   const isEmpreita = activeTenant.modo === 'EMPREITA';
+
+  const cadastrarNovoColaborador = async (loteId: string, item: PendenteItem) => {
+    const confirmar = window.confirm(
+      `Deseja incluir "${item.trabalhador}" no cadastro de Colaboradores com diária base de R$ ${item.valorDiariaBase.toFixed(2)}?`
+    );
+    if (!confirmar) return;
+    setCadastrandoNome(item.trabalhador);
+    try {
+      const res = await fetch('/api/funcionarios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nome_trabalhador: item.trabalhador,
+          valor_diaria: item.valorDiariaBase,
+          valor_diaria_obra: item.valorDiariaBase,
+          valor_diaria_piscina: item.valorDiariaBase,
+          funcao: 'OPERACIONAL',
+        }),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        alert(err.error || 'Não foi possível cadastrar o colaborador.');
+        return;
+      }
+      atualizarItemNoGrupo(loteId, item.id, (it) => ({
+        ...it,
+        colaboradorCadastrado: true,
+      }));
+    } catch {
+      alert('Erro de conexão ao cadastrar colaborador.');
+    } finally {
+      setCadastrandoNome(null);
+    }
+  };
 
   // Modal de confirmação de conflito de validação
   const [conflitoModal, setConflitoModal] = useState<{
@@ -695,6 +732,21 @@ export default function ValidacoesPage() {
                             <h3 className="text-base font-black text-slate-950 tracking-tight">
                               {item.trabalhador}
                             </h3>
+
+                            {item.colaboradorCadastrado === false && (
+                              <button
+                                type="button"
+                                onClick={() => cadastrarNovoColaborador(grupo.loteId, item)}
+                                disabled={cadastrandoNome === item.trabalhador}
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200 transition-colors cursor-pointer disabled:opacity-50"
+                                title="Nome não encontrado no cadastro de Colaboradores. Clique para incluir agora."
+                              >
+                                <UserPlus className="w-3.5 h-3.5" />
+                                {cadastrandoNome === item.trabalhador
+                                  ? 'Incluindo...'
+                                  : 'Não cadastrado · + Incluir'}
+                              </button>
+                            )}
 
                             {/* Seletor de Obra por Segurança */}
                             <div className="flex items-center gap-1 bg-slate-100 hover:bg-slate-200/80 px-2 py-0.5 rounded-lg border border-slate-200/70 transition-all max-w-full">
