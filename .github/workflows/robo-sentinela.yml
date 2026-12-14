@@ -1,0 +1,37 @@
+name: Robô Sentinela — Saúde do Sistema (Jhoston Revest)
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    # Todos os dias às 07:00 BRT (10:00 UTC)
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+jobs:
+  sentinela:
+    name: TypeScript + Auditoria de Links + Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependências
+        run: npm ci --ignore-scripts
+
+      - name: Verificação TypeScript (0 erros)
+        run: npx tsc --noEmit
+
+      - name: Robô 1 — Auditoria Estática de Rotas e Links
+        run: node scripts/robo-auditoria-rotas.mjs
+
+      - name: Robô 2 — Smoke Test em Produção (Cloudflare Workers)
+        run: ROBO_BASE_URL=https://diaria-ai.danielsoutolopes.workers.dev node scripts/robo-smoke-test.mjs

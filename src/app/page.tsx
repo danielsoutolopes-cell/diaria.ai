@@ -1,333 +1,272 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import {
   CalendarCheck2,
-  DollarSign,
-  HardHat,
-  Users,
-  Clock,
-  CloudSun,
-  ShieldCheck,
-  Sparkles,
-  ArrowRight,
-  CheckCircle2,
+  Banknote,
+  Wallet,
+  BadgeDollarSign,
+  Building2,
   FileSpreadsheet,
-  QrCode,
+  Clock4,
+  RefreshCw,
+  ArrowRight,
+  Sparkles,
 } from 'lucide-react';
-import TerminalIA from '@/components/TerminalIA';
-import OnboardingChecklist from '@/components/OnboardingChecklist';
 
-interface DashboardMetrics {
+interface DashboardResumo {
+  liquidoAPagar: number;
+  brutoDiarias: number;
+  valesAbertos: number;
+  saldoCaixinha: number;
   obrasAtivas: number;
-  obrasLista: Array<{ id: string; nome: string }>;
-  lotesPendentes: number;
-  totalOperarios: number;
-  totalVales: number;
-  saldoLiquidoSemana: number;
-  climaAtual?: {
-    descricao: string;
-    tempC: number | null;
-    cidade: string;
-  };
+  funcionariosAtivos: number;
+  adiantamentosAbertos: number;
 }
 
 export default function DashboardPage() {
-  const [metrics, setMetrics] = useState<DashboardMetrics>({
+  const [resumo, setResumo] = useState<DashboardResumo>({
+    liquidoAPagar: 0,
+    brutoDiarias: 0,
+    valesAbertos: 0,
+    saldoCaixinha: 0,
     obrasAtivas: 0,
-    obrasLista: [],
-    lotesPendentes: 0,
-    totalOperarios: 0,
-    totalVales: 0,
-    saldoLiquidoSemana: 0,
+    funcionariosAtivos: 0,
+    adiantamentosAbertos: 0,
   });
-  const [loading, setLoading] = useState(true);
-  const [usuarioAtual, setUsuarioAtual] = useState<string>('Patrícia Grubel');
+  const [carregando, setCarregando] = useState(true);
 
-  useEffect(() => {
-    const cookies = document.cookie.split('; ');
-    const userCookie = cookies.find((c) => c.startsWith('diaria_user='));
-    if (userCookie) {
-      const raw = userCookie.split('=')[1] || '';
-      try {
-        setUsuarioAtual(decodeURIComponent(decodeURIComponent(raw)).trim());
-      } catch {
-        setUsuarioAtual(decodeURIComponent(raw).replace(/%20/g, ' ').trim());
-      }
+  const carregar = useCallback(async () => {
+    setCarregando(true);
+    try {
+      const [rFech, rCaixa, rObras, rFuncs, rAdv] = await Promise.all([
+        fetch('/api/fechamento', { cache: 'no-store' }),
+        fetch('/api/caixa-campo', { cache: 'no-store' }),
+        fetch('/api/obras', { cache: 'no-store' }),
+        fetch('/api/funcionarios', { cache: 'no-store' }),
+        fetch('/api/adiantamentos-diarias', { cache: 'no-store' }),
+      ]);
+
+      const dFech = (await rFech.json().catch(() => ({}))) as {
+        aPagar?: Array<{ bruto_diarias: number; total_vales: number; liquido: number }>;
+      };
+      const dCaixa = (await rCaixa.json().catch(() => ({}))) as {
+        resumo?: { saldoEmMaos?: number };
+      };
+      const dObras = (await rObras.json().catch(() => ({}))) as { obras?: unknown[] };
+      const dFuncs = (await rFuncs.json().catch(() => ({}))) as { funcionarios?: unknown[] };
+      const dAdv = (await rAdv.json().catch(() => ({}))) as {
+        adiantamentos?: Array<{ status: string }>;
+      };
+
+      const listaPagar = dFech.aPagar || [];
+      const brutoDiarias = listaPagar.reduce((a, b) => a + Number(b.bruto_diarias || 0), 0);
+      const valesAbertos = listaPagar.reduce((a, b) => a + Number(b.total_vales || 0), 0);
+      const liquidoAPagar = listaPagar.reduce((a, b) => a + Number(b.liquido || 0), 0);
+      const adiantamentosAbertos = (dAdv.adiantamentos || []).filter(
+        (x) => x.status === 'ATIVO'
+      ).length;
+
+      setResumo({
+        liquidoAPagar,
+        brutoDiarias,
+        valesAbertos,
+        saldoCaixinha: Number(dCaixa.resumo?.saldoEmMaos || 0),
+        obrasAtivas: (dObras.obras || []).length,
+        funcionariosAtivos: (dFuncs.funcionarios || []).length,
+        adiantamentosAbertos,
+      });
+    } finally {
+      setCarregando(false);
     }
-    async function carregarMetricas() {
-      try {
-        const res = await fetch('/api/dashboard');
-        const data = await res.json();
-        setMetrics(data);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    }
-    carregarMetricas();
   }, []);
 
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  const hojeLabel = new Date().toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    timeZone: 'America/Sao_Paulo',
+  });
+
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 sm:space-y-8">
-      {/* Top Executive Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-3 border-b border-slate-200/80">
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6 pb-24">
+      {/* Cabeçalho */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <span className="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80 flex items-center gap-1.5 shadow-sm">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              Ambiente Executivo VIP
-            </span>
-            <span className="text-[11px] sm:text-xs text-slate-500 font-medium capitalize">
-              •{' '}
-              {new Date().toLocaleDateString('pt-BR', {
-                timeZone: 'America/Sao_Paulo',
-                weekday: 'long',
-                day: '2-digit',
-                month: 'long',
-              })}
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-950 tracking-tight">
-            {usuarioAtual.toLowerCase().includes('daniel')
-              ? 'Olá, Daniel 🚀'
-              : `Olá, ${usuarioAtual.split(' ')[0] || 'Patrícia'} ✨`}
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full capitalize">
+            <Sparkles className="w-3 h-3" /> Jhoston Revest · {hojeLabel}
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-1">
+            Painel Executivo
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl leading-relaxed">
-            {usuarioAtual.toLowerCase().includes('daniel')
-              ? 'Painel de Diretoria & Operações Multi-Empresa pronto. Acompanhe obras, efetivo, validações e medições em tempo real.'
-              : 'Seu centro de comando financeiro e de pessoal está pronto. Nenhuma diária é liquidada sem seu aval direto.'}
+          <p className="text-xs text-slate-500">
+            Controle central de Diárias, Vales, Caixinha, Adiantamentos e Pagamentos
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:flex sm:items-center gap-2.5 w-full md:w-auto">
-          <Link
-            href="/validacao/diarias"
-            className="px-4 sm:px-5 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-2xl text-sm font-bold transition-all shadow-lg shadow-emerald-700/25 flex items-center justify-center gap-2.5 active:scale-95 order-1 sm:order-2"
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void carregar()}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
-            <CalendarCheck2 className="w-4 h-4 shrink-0" />
-            <span>Fila de Aprovação ({metrics.lotesPendentes})</span>
-          </Link>
+            <RefreshCw className={`w-3.5 h-3.5 ${carregando ? 'animate-spin' : ''}`} />
+            Atualizar
+          </button>
           <Link
-            href="/whatsapp-bot"
-            className="px-4 sm:px-5 py-3 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl text-sm font-bold transition-all shadow-sm flex items-center justify-center gap-2 order-2 sm:order-1"
+            href="/diarias"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-colors"
           >
-            <QrCode className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Conectar WhatsApp</span>
+            <CalendarCheck2 className="w-4 h-4" />
+            Lançar Diárias
           </Link>
         </div>
       </div>
 
-      {/* Checklist Acionável de Primeiros Passos (Recolhível) */}
-      <OnboardingChecklist />
+      {/* Card Destaque Líquido */}
+      <div className="rounded-3xl bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-900 text-white p-6 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <p className="text-[11px] font-black uppercase tracking-wider text-emerald-400">
+            Posição Consolidada em Aberto
+          </p>
+          <p className="text-4xl sm:text-5xl font-black tabular-nums tracking-tight mt-1">
+            R$ {resumo.liquidoAPagar.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+          </p>
+          <p className="text-xs text-slate-300 mt-1.5 tabular-nums">
+            Diárias em aberto: R$ {resumo.brutoDiarias.toFixed(2)} · Vales a abater: - R${' '}
+            {resumo.valesAbertos.toFixed(2)}
+          </p>
+        </div>
 
-      {/* Hero: O 'Cofre Executivo' da Patrícia */}
-      <div className="luxury-card-gradient rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white relative overflow-hidden shadow-2xl">
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none"></div>
-        <div className="absolute bottom-0 left-1/3 -mb-20 w-60 h-60 rounded-full bg-teal-500/10 blur-3xl pointer-events-none"></div>
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-8">
-          <div className="space-y-2.5 sm:space-y-3">
-            <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-emerald-400">
-              <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Posição Consolidada da Semana</span>
-            </div>
-
-            <div className="space-y-1">
-              <span className="text-xs text-slate-400 font-medium block">Total Líquido Validado a Pagar</span>
-              <div className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white flex flex-wrap items-baseline gap-2 tabular-nums">
-                <span>R$ {metrics.saldoLiquidoSemana.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                <span className="text-[11px] sm:text-xs font-semibold text-emerald-400 bg-emerald-950/80 px-2.5 py-0.5 rounded-full border border-emerald-800/60">
-                  {metrics.obrasAtivas} {metrics.obrasAtivas === 1 ? 'Canteiro' : 'Canteiros'}
-                </span>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-300 max-w-lg leading-relaxed">
-              {metrics.totalVales > 0
-                ? `O valor acima já deduz R$ ${metrics.totalVales.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} em adiantamentos de vales distribuídos nas obras.`
-                : 'Nenhum vale lançado ou saldo pendente no momento. Os lançamentos reais alimentarão este painel.'}
+        <div className="grid grid-cols-2 gap-3 shrink-0">
+          <div className="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+            <p className="text-[10px] font-bold uppercase text-slate-300">Vales em Aberto</p>
+            <p className="text-lg font-black text-rose-300 tabular-nums mt-0.5">
+              R$ {resumo.valesAbertos.toFixed(2)}
             </p>
           </div>
-
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 shrink-0">
-            <div className="bg-slate-900/80 backdrop-blur-md p-3.5 sm:p-4 rounded-2xl border border-slate-700/60 space-y-1">
-              <div className="text-[10px] sm:text-[11px] text-slate-400 font-medium">Vales Deduzidos</div>
-              <div className="text-base sm:text-xl font-black text-rose-400 tabular-nums">
-                - R$ {metrics.totalVales.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </div>
-              <div className="text-[10px] text-slate-400">Proteção ativa</div>
-            </div>
-
-            <div className="bg-slate-900/80 backdrop-blur-md p-3.5 sm:p-4 rounded-2xl border border-slate-700/60 space-y-1">
-              <div className="text-[10px] sm:text-[11px] text-slate-400 font-medium flex items-center gap-1">
-                <CloudSun className="w-3.5 h-3.5 text-sky-400 shrink-0" /> Clima
-              </div>
-              <div className="text-base sm:text-xl font-black text-sky-300">
-                {metrics.climaAtual?.descricao || 'Carregando...'}
-                {typeof metrics.climaAtual?.tempC === 'number' ? ` • ${metrics.climaAtual.tempC}°C` : ''}
-              </div>
-              <div className="text-[10px] text-slate-400">
-                {metrics.climaAtual?.cidade || 'São Paulo'} • OpenWeather ao vivo
-              </div>
-            </div>
+          <div className="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+            <p className="text-[10px] font-bold uppercase text-slate-300">Saldo Caixinha</p>
+            <p className="text-lg font-black text-amber-300 tabular-nums mt-0.5">
+              R$ {resumo.saldoCaixinha.toFixed(2)}
+            </p>
           </div>
         </div>
       </div>
 
-      {/* KPI Cards Row (2x2 compacto no celular em pé) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-        <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm space-y-2 sm:space-y-3 hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Pendências</span>
-            <div className="p-1.5 sm:p-2 rounded-xl bg-amber-50 text-amber-600 shrink-0">
-              <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-lg sm:text-2xl font-black text-slate-900 tabular-nums">{metrics.lotesPendentes} Lotes</div>
-            <div className="text-[11px] sm:text-xs text-amber-600 font-semibold mt-0.5 leading-snug">
-              {metrics.lotesPendentes > 0 ? 'Aguardando aprovação' : 'Fila zerada'}
-            </div>
-          </div>
-        </div>
+      {/* KPIs Secundários */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Link
+          href="/cadastros"
+          className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-400 transition-all shadow-xs"
+        >
+          <p className="text-[11px] font-bold uppercase text-slate-400">Obras</p>
+          <p className="text-2xl font-black text-slate-900 tabular-nums mt-1">
+            {resumo.obrasAtivas}
+          </p>
+          <p className="text-[11px] text-slate-500 mt-0.5">Piscinas & Obras Civis</p>
+        </Link>
 
-        <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm space-y-2 sm:space-y-3 hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Canteiros</span>
-            <div className="p-1.5 sm:p-2 rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
-              <HardHat className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-lg sm:text-2xl font-black text-slate-900 tabular-nums">{metrics.obrasAtivas} Obras</div>
-            <div className="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate">
-              {metrics.obrasLista.length > 0 ? metrics.obrasLista.map((o) => o.nome).join(', ') : 'Cadastre em Setup'}
-            </div>
-          </div>
-        </div>
+        <Link
+          href="/cadastros"
+          className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-400 transition-all shadow-xs"
+        >
+          <p className="text-[11px] font-bold uppercase text-slate-400">Equipe</p>
+          <p className="text-2xl font-black text-slate-900 tabular-nums mt-1">
+            {resumo.funcionariosAtivos}
+          </p>
+          <p className="text-[11px] text-slate-500 mt-0.5">Funcionários com diária e PIX</p>
+        </Link>
 
-        <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm space-y-2 sm:space-y-3 hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Equipe</span>
-            <div className="p-1.5 sm:p-2 rounded-xl bg-sky-50 text-sky-600 shrink-0">
-              <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-lg sm:text-2xl font-black text-slate-900 tabular-nums">{metrics.totalOperarios} Operários</div>
-            <div className="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 leading-snug">Com PIX e cadastro</div>
-          </div>
-        </div>
+        <Link
+          href="/adiantamentos"
+          className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-400 transition-all shadow-xs"
+        >
+          <p className="text-[11px] font-bold uppercase text-slate-400">Adiantamentos</p>
+          <p className="text-2xl font-black text-amber-700 tabular-nums mt-1">
+            {resumo.adiantamentosAbertos}
+          </p>
+          <p className="text-[11px] text-slate-500 mt-0.5">Em aberto para abater</p>
+        </Link>
 
-        <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm space-y-2 sm:space-y-3 hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Caixa</span>
-            <div className="p-1.5 sm:p-2 rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
-              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </div>
-          </div>
-          <div>
-            <div className="text-lg sm:text-2xl font-black text-emerald-700">100% Blindado</div>
-            <div className="text-[11px] sm:text-xs text-emerald-600 font-semibold mt-0.5 leading-snug">Aval humano obrigatório</div>
-          </div>
-        </div>
+        <Link
+          href="/fechamento"
+          className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-400 transition-all shadow-xs"
+        >
+          <p className="text-[11px] font-bold uppercase text-slate-400">Fechamento</p>
+          <p className="text-lg font-black text-emerald-700 mt-1 flex items-center gap-1">
+            Pagar Folha <ArrowRight className="w-4 h-4" />
+          </p>
+          <p className="text-[11px] text-slate-500 mt-0.5">Registrar pagamentos & recibos</p>
+        </Link>
       </div>
 
-      {/* Main Grid: Terminal IA + Quick Panels */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
-        <div className="lg:col-span-2 space-y-3 sm:space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
-                Terminal Omnichannel & IA
-              </h2>
-              <p className="text-xs text-slate-500">
-                Converse com o Gemini ou veja o processamento das mensagens do WhatsApp
-              </p>
-            </div>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold shrink-0">
-              Online
-            </span>
-          </div>
-
-          <TerminalIA />
-        </div>
-
-        <div className="space-y-6">
-          <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm space-y-4">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-              <span>Atalhos Imediatos</span>
-            </div>
-
-            <div className="space-y-2.5">
+      {/* Atalhos Rápidos */}
+      <div>
+        <h2 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-3">
+          Acesso Rápido
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {[
+            {
+              title: 'Lançar Diárias',
+              desc: 'Obra, dia, equipe, cheia, 1/2, chuva e viagem/motorista',
+              href: '/diarias',
+              icon: CalendarCheck2,
+            },
+            {
+              title: 'Lançar Vales (PIX)',
+              desc: 'Inclusão em lote R$ 100 padrão (Patrícia / Joabson)',
+              href: '/vales',
+              icon: Banknote,
+            },
+            {
+              title: 'Caixinha de Campo',
+              desc: 'Suprimentos PIX, notas fiscais e extrato PDF Base64',
+              href: '/caixinha',
+              icon: Wallet,
+            },
+            {
+              title: 'Adiantamentos',
+              desc: 'Controle de diárias pagas antecipadamente',
+              href: '/adiantamentos',
+              icon: Clock4,
+            },
+            {
+              title: 'Obras & Funcionários',
+              desc: 'Criar e editar obras e valores de diárias',
+              href: '/cadastros',
+              icon: Building2,
+            },
+            {
+              title: 'Relatórios & Exportação',
+              desc: 'Espelho, extratos e DRE por obra em PDF + WhatsApp',
+              href: '/relatorios',
+              icon: FileSpreadsheet,
+            },
+          ].map((card) => {
+            const Icon = card.icon;
+            return (
               <Link
-                href="/whatsapp-bot"
-                className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-200/80 hover:border-emerald-200 transition-all text-sm group"
+                key={card.href}
+                href={card.href}
+                className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-500 hover:shadow-sm transition-all flex items-start gap-3"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                    <QrCode className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-slate-900 font-bold block text-xs">Conexão WhatsApp</span>
-                    <span className="text-[11px] text-slate-500">QR Code e grupos monitorados</span>
-                  </div>
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                  <Icon className="w-5 h-5" />
                 </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all" />
-              </Link>
-
-              <Link
-                href="/validacoes"
-                className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-200/80 hover:border-emerald-200 transition-all text-sm group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-amber-100/80 text-amber-700 flex items-center justify-center font-bold text-xs">
-                    {metrics.lotesPendentes}
-                  </div>
-                  <div>
-                    <span className="text-slate-900 font-bold block text-xs">Revisar Pontos do Dia</span>
-                    <span className="text-[11px] text-slate-500">Ajuste frações 1.0, 0.5 ou 0</span>
-                  </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-black text-slate-900">{card.title}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{card.desc}</p>
                 </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all" />
               </Link>
-
-              <Link
-                href="/bordero"
-                className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-200/80 hover:border-emerald-200 transition-all text-sm group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                    PIX
-                  </div>
-                  <div>
-                    <span className="text-slate-900 font-bold block text-xs">Borderô da Semana</span>
-                    <span className="text-[11px] text-slate-500">Liquidação com PIX dinâmico</span>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all" />
-              </Link>
-
-              <Link
-                href="/setup"
-                className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-200/80 hover:border-emerald-200 transition-all text-sm group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-sky-100/80 text-sky-700 flex items-center justify-center font-bold text-xs">
-                    +
-                  </div>
-                  <div>
-                    <span className="text-slate-900 font-bold block text-xs">Setup de Canteiros</span>
-                    <span className="text-[11px] text-slate-500">Cadastre Piscinas e Obras Civis</span>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all" />
-              </Link>
-            </div>
-          </div>
+            );
+          })}
         </div>
       </div>
     </div>
