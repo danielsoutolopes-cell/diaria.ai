@@ -157,10 +157,7 @@ function montarSolicitantesPorTenant(
   trabalhadoresTenant: readonly string[],
   solicitantesHistoricos: readonly string[]
 ): { solicitantes: string[]; solicitantePadrao: string } {
-  const basePrioritaria =
-    tenantSlug === 'intermack'
-      ? ['Daniel', 'Patrícia']
-      : ['Gil', 'Patrícia', 'Daniel', 'Joabson', 'Manoel'];
+  const basePrioritaria = ['Gil', 'Patrícia', 'Daniel', 'Joabson', 'Manoel'];
 
   const vistos = new Set<string>();
   const lista: string[] = [];
@@ -186,8 +183,7 @@ function montarSolicitantesPorTenant(
 
   return {
     solicitantes: lista,
-    solicitantePadrao:
-      tenantSlug === 'intermack' ? lista[0] || 'Daniel' : 'Gil',
+    solicitantePadrao: 'Gil',
   };
 }
 

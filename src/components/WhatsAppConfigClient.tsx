@@ -60,7 +60,7 @@ export default function WhatsAppConfigPage() {
   const [modalVinculo, setModalVinculo] = useState<{
     jid: string;
     nomeGrupo: string;
-    empresa: 'jhoston' | 'intermack';
+    empresa: 'jhoston';
     obraNome: string;
     ambiente: 'INTERNO' | 'EXTERNO';
   } | null>(null);
@@ -187,9 +187,9 @@ export default function WhatsAppConfigPage() {
         setModalVinculo({
           jid: alvo.jid,
           nomeGrupo: alvo.name,
-          empresa: 'intermack',
+          empresa: 'jhoston',
           obraNome: alvo.name.toUpperCase(),
-          ambiente: 'INTERNO',
+          ambiente: 'EXTERNO',
         });
       }
     } catch (e) {
@@ -214,8 +214,7 @@ export default function WhatsAppConfigPage() {
             modalVinculo.ambiente === 'INTERNO'
               ? 'Reforma Interna (Apto)'
               : 'Canteiro de Obras',
-          tipo_obra:
-            modalVinculo.empresa === 'intermack' ? 'OBRA_CIVIL' : 'PISCINA',
+          tipo_obra: 'PISCINA',
         }),
       }).catch(() => {});
 
@@ -227,7 +226,7 @@ export default function WhatsAppConfigPage() {
             id: string;
             jid: string;
             nomeGrupo: string;
-            empresa: 'jhoston' | 'intermack';
+            empresa: 'jhoston';
             obraNome: string;
             ambiente: 'INTERNO' | 'EXTERNO';
             ativo: boolean;
@@ -722,9 +721,9 @@ export default function WhatsAppConfigPage() {
                           setModalVinculo({
                             jid: grupo.jid,
                             nomeGrupo: grupo.name,
-                            empresa: 'intermack',
+                            empresa: 'jhoston',
                             obraNome: grupo.name.toUpperCase(),
-                            ambiente: 'INTERNO',
+                            ambiente: 'EXTERNO',
                           })
                         }
                         className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] font-bold transition-all"
@@ -793,21 +792,20 @@ export default function WhatsAppConfigPage() {
                 <select
                   value={modalVinculo.empresa}
                   onChange={(e) => {
-                    const emp = e.target.value as 'jhoston' | 'intermack';
+                    const emp = e.target.value as 'jhoston';
                     setModalVinculo((p) =>
                       p
                         ? {
                             ...p,
                             empresa: emp,
-                            ambiente: emp === 'intermack' ? 'INTERNO' : 'EXTERNO',
+                            ambiente: 'EXTERNO',
                           }
                         : null
                     );
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900"
                 >
-                  <option value="intermack">Intermack (Modo Empreita)</option>
-                  <option value="jhoston">Jhoston (Modo Diarista)</option>
+                  <option value="jhoston">Jhoston Revest</option>
                 </select>
               </div>
 

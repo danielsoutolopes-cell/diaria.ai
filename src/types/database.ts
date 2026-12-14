@@ -18,10 +18,10 @@ export type TipoQuitacao =
 
 export interface TenantRecord {
   id: string;
-  slug: 'jhoston' | 'intermack';
+  slug: 'jhoston';
   nome: string;
   razao_social?: string | null;
-  modo_operacao: 'DIARISTA' | 'EMPREITA';
+  modo_operacao: 'DIARISTA';
   modulo_compras_ativo: boolean;
   ativo: boolean;
   created_at: string;

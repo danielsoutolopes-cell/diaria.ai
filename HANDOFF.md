@@ -478,3 +478,9 @@ Por decisão de produto aprovada pelo cliente, o aplicativo foi refatorado para 
 ### Remoções Autorizadas (Sanitização)
 - Removidas 24 pastas de páginas legadas em `src/app/` (`ajuda`, `auditoria`, `bordero`, `chaves-autorizacao`, `compras`, `conciliacao`, `config-geral`, `configuracoes`, `diario-obra`, `extrato`, `gadap`, `medicoes`, `mensageria`, `pitwall`, `ponto`, `ponto-direto`, `produtos`, `projetos`, `reembolsos`, `relatorio-gerencial`, `setup`, `validacao`, `validacoes`, `whatsapp`).
 - Removidos artefatos de provedores antigos e arquivos soltos da raiz (`cloudflared.exe` 55MB, `fly.toml`, `render.yaml`, `Dockerfile`, `.dockerignore`, `start-production.js`, PDFs e docs legados da v1).
+
+
+### Remoção Total da Intermack & Dupla Alçada (14/12/2026)
+- Convertido `src/lib/tenant.ts` para **Single-Tenant exclusivo Jhoston Revest** (`0` ocorrências de `intermack`, `EMPREITA` ou `duplaAlcada` em `src/`).
+- Removida completamente a trava de **Dupla Alçada (PIN)** (`src/lib/duplaAlcada.ts`, `/api/dupla-alcada/pin`, bloqueios em `/api/lancamentos/editar`, `/api/lancamentos/excluir` e `ExtratoIndividualModal.tsx`).
+- Removidas APIs e componentes órfãos da v1 (`/api/diario-obra`, `/api/compras`, `/api/medicoes`, `/api/terminal`, `/api/config-geral`, `/api/feature-flags`, `/api/ponto-campo`, `/api/conciliacao`, `/api/projetos`, `/api/reembolsos`, `SetupIntermackPanel.tsx`, `FeatureFlagsHomologacaoPanel.tsx`, `ValidacaoTabsHeader.tsx`, `CommandPalette.tsx`, `OnboardingChecklist.tsx`).

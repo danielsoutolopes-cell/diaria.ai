@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getActiveTenantFromRequest } from '@/lib/tenant';
 import { formatarAlertaEdicaoPatricia } from '@/services/notificacoesAdmin';
-import { validarDuplaAlcada } from '@/lib/duplaAlcada';
 import type { StatusLancamento } from '@/types/database';
 
 interface EditarLancamentoBody {
@@ -93,23 +92,6 @@ export async function POST(req: NextRequest) {
       .single();
 
     const lanc = lancRaw as unknown as LancamentoEditRow | null;
-    if (lanc) {
-      const checkDupla = validarDuplaAlcada({
-        createdAt: lanc.created_at,
-        dataReferencia: lanc.data_referencia,
-        pinPatricia: body.pinPatricia,
-        pinDaniel: body.pinDaniel,
-      });
-      if (!checkDupla.autorizado) {
-        return NextResponse.json(
-          {
-            error: checkDupla.erro,
-            exigeDuplaAlcada: true,
-          },
-          { status: 403 }
-        );
-      }
-    }
     if (errLanc || !lanc) {
       return NextResponse.json(
         { error: 'Lançamento não encontrado para a empresa ativa.' },

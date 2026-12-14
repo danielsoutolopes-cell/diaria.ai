@@ -40,7 +40,6 @@ interface AcaoExtratoState {
   prefixoDaniel: string;
   pinPatricia: string;
   pinDaniel: string;
-  exigeDuplaAlcada: boolean;
   erro: string | null;
   salvando: boolean;
 }
@@ -82,25 +81,6 @@ export default function ExtratoIndividualModal({
     tipo: 'EDITAR' | 'EXCLUIR',
     item: ExtratoLancamentoItem
   ) {
-    const passou24h = verificarMaisDe24Horas(item);
-    let prefPat = '';
-    let prefDan = '';
-    if (passou24h) {
-      try {
-        const r = await fetch('/api/dupla-alcada/pin?prefixos=1', {
-          cache: 'no-store',
-        });
-        const d = (await r.json()) as {
-          prefixoPatricia?: string;
-          prefixoDaniel?: string;
-        };
-        prefPat = d.prefixoPatricia || '';
-        prefDan = d.prefixoDaniel || '';
-      } catch {
-        // fallback: backend ainda validará
-      }
-    }
-
     setAcaoExtrato({
       tipo,
       item,
@@ -108,11 +88,10 @@ export default function ExtratoIndividualModal({
       novaFracao: String(Number(item.fracao_dia || 1)),
       novaData: item.data_referencia,
       novaObservacao: item.observacao || '',
-      prefixoPatricia: prefPat,
-      prefixoDaniel: prefDan,
+      prefixoPatricia: '',
+      prefixoDaniel: '',
       pinPatricia: '',
       pinDaniel: '',
-      exigeDuplaAlcada: passou24h,
       erro: null,
       salvando: false,
     });
@@ -165,36 +144,14 @@ export default function ExtratoIndividualModal({
       const data = (await res.json()) as {
         success?: boolean;
         error?: string;
-        exigeDuplaAlcada?: boolean;
       };
 
       if (!res.ok) {
-        let prefPat = acaoExtrato.prefixoPatricia;
-        let prefDan = acaoExtrato.prefixoDaniel;
-        if (data.exigeDuplaAlcada && (!prefPat || !prefDan)) {
-          try {
-            const r = await fetch('/api/dupla-alcada/pin?prefixos=1', {
-              cache: 'no-store',
-            });
-            const d = (await r.json()) as {
-              prefixoPatricia?: string;
-              prefixoDaniel?: string;
-            };
-            prefPat = d.prefixoPatricia || prefPat;
-            prefDan = d.prefixoDaniel || prefDan;
-          } catch {
-            // ignora
-          }
-        }
         setAcaoExtrato((prev) =>
           prev
             ? {
                 ...prev,
                 salvando: false,
-                prefixoPatricia: prefPat,
-                prefixoDaniel: prefDan,
-                exigeDuplaAlcada:
-                  data.exigeDuplaAlcada || prev.exigeDuplaAlcada,
                 erro: data.error || 'Não foi possível concluir a operação.',
               }
             : null
@@ -318,77 +275,6 @@ export default function ExtratoIndividualModal({
                       }
                       className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs"
                     />
-                  </div>
-                </div>
-              )}
-
-              {acaoExtrato.exigeDuplaAlcada && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-black text-amber-900">
-                      🔒 Registro &gt; 24h — Exige Dupla Alçada (2 chaves de 8
-                      dígitos • 3 min)
-                    </span>
-                    <a
-                      href="/chaves-autorizacao"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[11px] font-black text-emerald-700 underline"
-                    >
-                      Abrir Tela de PIN (3 min) ↗
-                    </a>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-white">
-                      <span className="text-[11px] font-mono font-black text-slate-500 shrink-0">
-                        Patrícia: {acaoExtrato.prefixoPatricia || '••••'}-
-                      </span>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={8}
-                        placeholder="4 últimos"
-                        value={acaoExtrato.pinPatricia}
-                        onChange={(e) =>
-                          setAcaoExtrato((prev) =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  pinPatricia: e.target.value
-                                    .replace(/\D/g, '')
-                                    .slice(0, 8),
-                                }
-                              : null
-                          )
-                        }
-                        className="w-full text-xs font-mono font-black tracking-widest outline-none text-slate-950"
-                      />
-                    </div>
-                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-white">
-                      <span className="text-[11px] font-mono font-black text-slate-500 shrink-0">
-                        Daniel: {acaoExtrato.prefixoDaniel || '••••'}-
-                      </span>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={8}
-                        placeholder="4 últimos"
-                        value={acaoExtrato.pinDaniel}
-                        onChange={(e) =>
-                          setAcaoExtrato((prev) =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  pinDaniel: e.target.value
-                                    .replace(/\D/g, '')
-                                    .slice(0, 8),
-                                }
-                              : null
-                          )
-                        }
-                        className="w-full text-xs font-mono font-black tracking-widest outline-none text-slate-950"
-                      />
-                    </div>
                   </div>
                 </div>
               )}

@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getActiveTenantFromRequest } from '@/lib/tenant';
 import { deleteFromR2ByUrl } from '@/services/r2Storage';
-import { validarDuplaAlcada } from '@/lib/duplaAlcada';
 
 interface ExcluirLancamentoBody {
   lancamentoId?: string;
@@ -44,23 +43,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: 'Lançamento não encontrado para a empresa ativa.' },
         { status: 404 }
-      );
-    }
-
-    // 1.5 Trava de Dupla Alçada (>24h exige PIN Patrícia + PIN Daniel válidos por 3 min)
-    const checkDupla = validarDuplaAlcada({
-      createdAt: lancamento.created_at,
-      dataReferencia: lancamento.data_referencia,
-      pinPatricia: body.pinPatricia,
-      pinDaniel: body.pinDaniel,
-    });
-    if (!checkDupla.autorizado) {
-      return NextResponse.json(
-        {
-          error: checkDupla.erro,
-          exigeDuplaAlcada: true,
-        },
-        { status: 403 }
       );
     }
 

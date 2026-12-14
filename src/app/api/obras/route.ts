@@ -77,7 +77,6 @@ export async function POST(req: NextRequest) {
       contato_recebimento,
     } = body;
     const tenant_id = activeTenant.id;
-    const isIntermack = activeTenant.slug === 'intermack';
 
     if (!nome || !String(nome).trim()) {
       return NextResponse.json({ error: 'Nome da obra é obrigatório' }, { status: 400 });
@@ -89,32 +88,11 @@ export async function POST(req: NextRequest) {
     const complementoLimpo = String(complemento_entrega || '').trim();
     const contatoLimpo = String(contato_recebimento || '').trim();
 
-    if (isIntermack) {
-      if (!enderecoLimpo || enderecoLimpo.toLowerCase() === 'canteiro volante') {
-        return NextResponse.json(
-          {
-            error:
-              'Na Intermack, o Endereço de Entrega completo é obrigatório para o envio de materiais.',
-          },
-          { status: 400 }
-        );
-      }
-      if (!aliasFornecedorLimpo) {
-        return NextResponse.json(
-          {
-            error:
-              'Na Intermack, o Alias (Nome do Cliente p/ Fornecedores) é obrigatório para identificação nos pedidos de compra.',
-          },
-          { status: 400 }
-        );
-      }
-    }
-
     const payload: Record<string, string | number | boolean> = {
       tenant_id,
       nome: String(nome).trim().toUpperCase(),
       local: enderecoLimpo || 'Canteiro Volante',
-      tipo_obra: tipo_obra || (isIntermack ? 'OBRA_CIVIL' : 'PISCINA'),
+      tipo_obra: tipo_obra || 'PISCINA',
       ativo: true,
     };
     if (valor_diaria_padrao !== undefined && !Number.isNaN(Number(valor_diaria_padrao))) {
@@ -182,7 +160,6 @@ export async function PUT(req: NextRequest) {
       complemento_entrega,
       contato_recebimento,
     } = body;
-    const isIntermack = activeTenant.slug === 'intermack';
 
     if (!id) {
       return NextResponse.json({ error: 'ID da obra é obrigatório' }, { status: 400 });
@@ -196,27 +173,6 @@ export async function PUT(req: NextRequest) {
       complemento_entrega !== undefined ? String(complemento_entrega).trim() : undefined;
     const contatoLimpo =
       contato_recebimento !== undefined ? String(contato_recebimento).trim() : undefined;
-
-    if (isIntermack) {
-      if (enderecoLimpo !== undefined && (!enderecoLimpo || enderecoLimpo.toLowerCase() === 'canteiro volante')) {
-        return NextResponse.json(
-          {
-            error:
-              'Na Intermack, o Endereço de Entrega completo é obrigatório para o envio de materiais.',
-          },
-          { status: 400 }
-        );
-      }
-      if (aliasFornecedorLimpo !== undefined && !aliasFornecedorLimpo) {
-        return NextResponse.json(
-          {
-            error:
-              'Na Intermack, o Alias (Nome do Cliente p/ Fornecedores) é obrigatório.',
-          },
-          { status: 400 }
-        );
-      }
-    }
 
     const payload: Record<string, string | number | boolean> = {};
     if (nome !== undefined) payload.nome = String(nome).trim().toUpperCase();

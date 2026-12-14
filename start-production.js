@@ -53,27 +53,7 @@ const cronInterval = setInterval(async () => {
     // Servidor Next.js ainda inicializando ou em restart — ignora silenciosamente
   }
 
-  // Feature 2 (V16 — EM HOMOLOGAÇÃO): Resumo Diário 19h por tenant (só dispara se FF_RESUMO_DIARIO_19H=true)
-  for (const tenantSlug of ['jhoston', 'intermack']) {
-    try {
-      const res19 = await fetch(`http://127.0.0.1:${port}/api/cron/resumo-diario-19h`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-tenant-slug': tenantSlug,
-        },
-        body: JSON.stringify({ force: false }),
-      });
-      if (res19.ok) {
-        const d19 = await res19.json();
-        if (d19 && d19.obrasProcessadas > 0) {
-          console.log(`[PROD-RUNNER][RESUMO-19H][${tenantSlug}] Enviado para ${d19.obrasProcessadas} obra(s).`);
-        }
-      }
-    } catch {
-      // Ignora silenciosamente fora da janela ou se flag desligada
-    }
-  }
+  // Cron quinzenal Jhoston Revest
 }, 60 * 1000);
 
 // Encerramento limpo

@@ -9,7 +9,6 @@ import {
   gerarTokenExtratoColaborador,
   verificarTokenExtratoColaborador,
 } from '@/lib/extratoToken';
-import { lerFeatureFlagsTenant } from '@/services/featureFlagsStorage';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,17 +44,6 @@ function extrairObra(rel: ObraRel | ObraRel[] | null | undefined): string {
 export async function POST(req: NextRequest) {
   try {
     const activeTenant = getActiveTenantFromRequest(req);
-    const flags = await lerFeatureFlagsTenant(activeTenant.id);
-
-    if (!flags.FF_EXTRATO_COLABORADOR_LINK) {
-      return NextResponse.json(
-        {
-          error:
-            'Recurso em homologação (FF_EXTRATO_COLABORADOR_LINK) está desativado para esta empresa no /config-geral.',
-        },
-        { status: 403 }
-      );
-    }
 
     const body = (await req.json()) as {
       trabalhador?: string;
@@ -124,20 +112,7 @@ export async function GET(req: NextRequest) {
     const { tenantId, trabalhadorCanonico, periodoDias, expiraEm } =
       verif.payload;
 
-    // Respeita desligamento instantâneo da Feature Flag
-    const flags = await lerFeatureFlagsTenant(tenantId);
-    if (!flags.FF_EXTRATO_COLABORADOR_LINK) {
-      return NextResponse.json(
-        {
-          error:
-            'O Portal do Colaborador está temporariamente desativado para esta empresa.',
-        },
-        { status: 403 }
-      );
-    }
-
-    const empresa =
-      tenantId === TENANTS.intermack.id ? TENANTS.intermack : TENANTS.jhoston;
+    const empresa = TENANTS.jhoston;
 
     const inicio = new Date();
     inicio.setDate(inicio.getDate() - Math.min(60, Math.max(7, periodoDias)));

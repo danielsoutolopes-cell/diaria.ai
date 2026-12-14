@@ -121,7 +121,6 @@ export function normalizarEmissorPix(
   if (
     norm.includes('conta empresa') ||
     norm.includes('jhoston') ||
-    norm.includes('intermack') ||
     norm.includes('ltda') ||
     norm.includes('cnpj') ||
     norm.includes('empresa')
