@@ -218,25 +218,13 @@ async function lerCaixaCampo(
     // Tabela caixinha_movimentacoes ainda não criada no banco remoto — fallback JSONB
   }
 
-  let movimentos = deduplicarMovimentosCaixinha(
+  const movimentos = deduplicarMovimentosCaixinha(
     movimentosSql,
     movimentosJsonb,
     aliasesExtras
   );
 
-  // Fallback seguro apenas quando não houver nenhum lançamento do Gil em SQL nem JSONB
-  if (tenantId === TENANTS.jhoston.id) {
-    const jaTemGil = movimentos.some(
-      (m) => normalizarNomeTrabalhadorCanonico(m.encarregado, aliasesExtras) === 'Gil'
-    );
-    if (!jaTemGil) {
-      movimentos = deduplicarMovimentosCaixinha(
-        MOVIMENTOS_PRE_IMPLANTACAO_JHOSTON,
-        movimentos,
-        aliasesExtras
-      );
-    }
-  }
+  // Vida Nova (14/12/2026): seed pré-implantação desativado para manter saldo zerado quando não houver lançamentos.
 
   return {
     paramId: (paramData?.id as string | undefined) || null,
