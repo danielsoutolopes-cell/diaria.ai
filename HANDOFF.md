@@ -461,3 +461,20 @@
   - **OCR PDF nativo + Gemini REST:** Helper `src/lib/geminiRest.ts` (`fetch` REST nativo em `gemini-2.5-flash`) aplicado em `/api/caixa-campo` (`Ler Nota / PIX / PDF com IA`) e `/api/diario-obra` (`Refinar IA`).
   - **Diário de Obra Mobile & PDF Base64:** Compressão automática de fotos no navegador (`1280px` JPEG 78%) e disparo de PDF em Base64 via Baileys no botão `Zap`.
   - **Cofre de Projetos & Documentos (`/projetos`):** Adicionada 2ª aba **Cofre de Documentos (RDO / Contratos / ART)** com ultracompactação GZIP no R2 e envio em Base64 via WhatsApp.
+
+
+---
+
+## Refatoração & Sanitização Jhoston Revest v2.0 (14/12/2026)
+
+### Justificativa
+Por decisão de produto aprovada pelo cliente, o aplicativo foi refatorado para operar **exclusivamente para a Jhoston Revest** (eliminando multi-tenancy Intermack, módulos ociosos e leitura automática por IA no WhatsApp), preservando 100% das regras/valores de diárias da Jhoston, 100% dos dados do Supabase e 100% das chaves de API no `.env` e Cloudflare Workers.
+
+### Arquitetura Final (8 Abas + Radar WhatsApp + PDF Base64)
+- **Páginas oficiais mantidas em `src/app/`:** `/` (Dashboard), `/diarias`, `/vales`, `/caixinha`, `/adiantamentos`, `/cadastros` (Obras & Funcionários), `/fechamento` (Fechamento & Registro de Pagamentos + Custo por Obra + Histórico/Estorno), `/relatorios` (PDF + envio WhatsApp Base64), `/whatsapp-bot` e `/login`.
+- **UX Global:** `ContextualHelp` (`?`) e `GlobalCommandPalette` (`Ctrl+K`) ativos em todas as telas; `RadarWhatsAppBell` (sino de aviso no topo).
+- **Banco de Dados:** Migration `supabase/migration_v30_jhoston_v2.sql` executada em produção (`whatsapp_avisos`, `pagamentos_folha`, `caixinha_movimentacoes.meio_pagamento/responsavel_custo/comprovante_ok`, `obras_config.status_obra`).
+
+### Remoções Autorizadas (Sanitização)
+- Removidas 24 pastas de páginas legadas em `src/app/` (`ajuda`, `auditoria`, `bordero`, `chaves-autorizacao`, `compras`, `conciliacao`, `config-geral`, `configuracoes`, `diario-obra`, `extrato`, `gadap`, `medicoes`, `mensageria`, `pitwall`, `ponto`, `ponto-direto`, `produtos`, `projetos`, `reembolsos`, `relatorio-gerencial`, `setup`, `validacao`, `validacoes`, `whatsapp`).
+- Removidos artefatos de provedores antigos e arquivos soltos da raiz (`cloudflared.exe` 55MB, `fly.toml`, `render.yaml`, `Dockerfile`, `.dockerignore`, `start-production.js`, PDFs e docs legados da v1).
