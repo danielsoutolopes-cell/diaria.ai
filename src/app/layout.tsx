@@ -7,7 +7,7 @@ import MobileBottomNav from '@/components/MobileBottomNav';
 import RegisterServiceWorker from '@/components/RegisterServiceWorker';
 import PWAInstallBanner from '@/components/PWAInstallBanner';
 import ContextualHelp from '@/components/ContextualHelp';
-import CommandPalette from '@/components/CommandPalette';
+import GlobalCommandPalette from '@/components/GlobalCommandPalette';
 import NetworkStatusBar from '@/components/NetworkStatusBar';
 import { DeviceProvider } from '@/contexts/DeviceContext';
 
@@ -50,7 +50,7 @@ export default function RootLayout({
           <RegisterServiceWorker />
           <NetworkStatusBar />
           <ContextualHelp />
-          <CommandPalette />
+          <GlobalCommandPalette />
           <PWAInstallBanner />
           <div className="flex flex-col lg:flex-row min-h-screen max-w-[100vw] overflow-x-hidden">
             <MobileHeader />
