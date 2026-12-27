@@ -28,6 +28,22 @@ interface CommandAction {
 
 const ACTIONS: CommandAction[] = [
   {
+    id: 'admin-ponto',
+    label: 'GADAP Admin Ponto v3 (Fila, Fechar, Extratos)',
+    sublabel: '7 KPIs, Consolidado do Dia, Fechamento Parcial, Extrato Bancário',
+    href: '/admin-ponto',
+    keywords: 'gadap admin fila consolidado extrato bancario fechamento parcial bonus',
+    icon: BadgeDollarSign,
+  },
+  {
+    id: 'campo',
+    label: 'GADAP Campo PWA (Offline + wa.me)',
+    sublabel: 'Lançar ponto (1,0 / 0,5), vale sem valor, pedidos e foto tardia',
+    href: '/campo',
+    keywords: 'gadap campo pwa offline leader lider whatsapp wame',
+    icon: CalendarCheck2,
+  },
+  {
     id: 'dashboard',
     label: 'Dashboard — Visão Geral Jhoston',
     sublabel: 'KPIs, alertas de ponto faltante e saldos',

@@ -28,6 +28,8 @@ export interface NavItemConfig {
 }
 
 export const JHOSTON_NAV_ITEMS: NavItemConfig[] = [
+  { name: 'Admin Ponto v3', href: '/admin-ponto', icon: BadgeDollarSign, badge: 'NOVO' },
+  { name: 'Campo PWA (Líder)', href: '/campo', icon: CalendarCheck2, badge: 'OFFLINE' },
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
   { name: 'Diárias', href: '/diarias', icon: CalendarCheck2, badge: 'Ponto' },
   { name: 'Vales', href: '/vales', icon: Banknote, badge: 'PIX' },
@@ -87,14 +89,14 @@ export default function Sidebar() {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="font-black text-sm tracking-tight text-white truncate">
-                  Jhoston Revest
+                  GADAP Ponto diário
                 </span>
                 <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  v2
+                  v3
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 truncate">
-                Diárias, Vales & Caixinha
+                Piloto: Jhoston Revest
               </p>
             </div>
           </div>

@@ -12,6 +12,29 @@ interface HelpGuide {
 }
 
 const HELP_GUIDES: Record<string, HelpGuide> = {
+  '/campo': {
+    titulo: 'GADAP Ponto diário — Modo Campo (PWA)',
+    resumo:
+      'Tela mobile-first para líderes lançarem ponto (1,0 ou 0,5 — sem 1,5), vale em lote sem valores e pedidos de reembolso/caixinha, mesmo offline.',
+    passos: [
+      'Em Ponto: escolha a obra (ou toque em Sugerir por GPS), a data, o tipo de diária e marque a equipe.',
+      'Fotos de início/fim são opcionais (ausência vira PENDENTE e nunca trava o envio).',
+      'Toque em "Salvar e enviar no WhatsApp": o sistema salva primeiro e já abre o WhatsApp pronto via wa.me (sem valores em R$ para ponto e vale).',
+      'Em Meus: reenvie no WhatsApp, anexe Foto Fim de Obra ou preste nota da caixinha pendente.',
+    ],
+    dica: 'Sem sinal? O lançamento fica salvo na fila offline com hora e GPS do ato e sincroniza quando a internet voltar.',
+  },
+  '/admin-ponto': {
+    titulo: 'GADAP Ponto diário — Central Administrativa v3',
+    resumo:
+      'Área da Patrícia e Joabson com Fila Única (7 KPIs), Consolidado do Dia, Fechamento Parcial Flexível, Extrato Bancário, Config/GPS e PIX mascarado.',
+    passos: [
+      'Na aba Fila: confirme/recuse pontos, aplique Bonificação Eventual (motivo obrigatório) e abra o Consolidado do Dia (Diretoria c/ R$ ou Operacional s/ R$).',
+      'Na aba Fechar: marque opcionalmente Vales, Adiantamentos Formais ou Parcela de Empréstimo — a obra permanece ATIVA.',
+      'Na aba Extratos: gere os 4 relatórios oficiais em PDF A4 (Imprimir) ou CSV para Excel.',
+      'Na aba Config: capture o GPS presencial das obras, revise os 7 colaboradores pendentes e revele PIX (auditado).',
+    ],
+  },
   '/': {
     titulo: 'Dashboard — Visão Geral Jhoston Revest',
     resumo:

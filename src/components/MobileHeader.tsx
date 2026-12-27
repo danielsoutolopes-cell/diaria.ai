@@ -30,10 +30,10 @@ export default function MobileHeader() {
           </div>
           <div className="min-w-0">
             <p className="text-sm font-black tracking-tight leading-tight truncate">
-              Jhoston Revest
+              GADAP Ponto diário
             </p>
             <p className="text-[10px] text-emerald-400 font-semibold leading-tight">
-              Diárias · Vales · Caixinha
+              Piloto: Jhoston Revest
             </p>
           </div>
         </Link>

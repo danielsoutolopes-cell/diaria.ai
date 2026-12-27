@@ -1,11 +1,11 @@
 {
-  "name": "Ponto Patrícia | Micro-ERP de Campo",
-  "short_name": "Ponto Patrícia",
-  "description": "Controle inteligente de ponto, vales e diárias de campo com IA Human-in-the-Loop",
-  "start_url": "/",
+  "name": "GADAP Ponto diário",
+  "short_name": "GADAP Ponto",
+  "description": "Módulo PWA de ponto diário por obra, vale padrão, caixinha, fechamento parcial e extratos (piloto Jhoston Revest)",
+  "start_url": "/campo",
   "display": "standalone",
-  "background_color": "#022c22",
-  "theme_color": "#022c22",
+  "background_color": "#020617",
+  "theme_color": "#020617",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -22,4 +22,3 @@
     }
   ]
 }
-

@@ -484,3 +484,28 @@ Por decisão de produto aprovada pelo cliente, o aplicativo foi refatorado para 
 - Convertido `src/lib/tenant.ts` para **Single-Tenant exclusivo Jhoston Revest** (`0` ocorrências de `intermack`, `EMPREITA` ou `duplaAlcada` em `src/`).
 - Removida completamente a trava de **Dupla Alçada (PIN)** (`src/lib/duplaAlcada.ts`, `/api/dupla-alcada/pin`, bloqueios em `/api/lancamentos/editar`, `/api/lancamentos/excluir` e `ExtratoIndividualModal.tsx`).
 - Removidas APIs e componentes órfãos da v1 (`/api/diario-obra`, `/api/compras`, `/api/medicoes`, `/api/terminal`, `/api/config-geral`, `/api/feature-flags`, `/api/ponto-campo`, `/api/conciliacao`, `/api/projetos`, `/api/reembolsos`, `SetupIntermackPanel.tsx`, `FeatureFlagsHomologacaoPanel.tsx`, `ValidacaoTabsHeader.tsx`, `CommandPalette.tsx`, `OnboardingChecklist.tsx`).
+
+
+---
+
+## GADAP Ponto diário (PWA v3.0) + Sanitização Profunda (27/12/2026)
+
+### Arquitetura & Entregas
+- **Projeto autônomo em `c:\diaria`** (futuro módulo plugável ao ERP via `company_id` + prefixo `field_time_*`), **identidade visual dark herdada de `c:\gadap crm`**, **zero chaves novas**, **zero Intermack** e **zero Dupla Alçada**.
+- **Banco Supabase (`supabase/migration_v31_gadap_ponto_diario_v3.sql` + `supabase/seed_jhoston_v3.sql`):**
+  - 18 tabelas `field_time_*` com RLS habilitado, tabelas de `rates` e `pix` fisicamente separadas, CHECK rígido `fator_diaria IN (0.5, 1.0)` (sem 1,5) e trigger atômico `pg_advisory_xact_lock` garantindo `SUM(fator_diaria) <= 1.0` por `(company_id, employee_id, work_date)`.
+  - Seed oficial do 1º tenant piloto **Jhoston Revest**: `21` colaboradores (`FUN-01` a `FUN-21`), `21` registros de diárias, `10` obras de dez/2026 (`OBR-01` a `OBR-10`) e empréstimo ativo de Mateus (`#EMP-001`, saldo R$ 1.467,00 com 2 parcelas em aberto).
+- **Domínio, Contratos & APIs v3:**
+  - `src/lib/gadapPontoDomain.ts`, `src/lib/gadapApiContracts.ts`, `src/lib/gadapServerHelpers.ts`, `src/lib/gadapOfflineQueue.ts`.
+  - `/api/gadap/campo`, `/api/gadap/admin`, `/api/gadap/fechamento`, `/api/gadap/config`.
+- **Telas v3:**
+  - `/campo`: PWA Offline-First mobile-first (4 abas: `Ponto`, `Vale`, `Pedidos`, `Meus`), zero valores em R$ de folha/vale/PIX, GPS só no ato, ação única `Salvar e enviar no WhatsApp` (`wa.me/?text=` + Web Share API).
+  - `/admin-ponto`: Área Administrativa (5 abas: `Fila` com 7 KPIs + Consolidado do Dia Diretoria/Operacional + Bonificação Eventual com motivo obrigatório, `Fechar` com Fechamento Parcial Flexível, `Extratos` com os 4 relatórios incl. Extrato Tipo Conta Bancária + PDF A4 + CSV UTF-8, `Lançar`, `Config` com GPS presencial e `Revelar PIX` auditado).
+- **Shell & Robôs:** `Sidebar.tsx`, `MobileHeader.tsx`, `MobileBottomNav.tsx`, `GlobalCommandPalette.tsx`, `ContextualHelp.tsx`, `public/manifest.json` e `scripts/robo-smoke-test.mjs` atualizados.
+
+### Sanitização Profunda (Justificativa)
+Após confirmação por busca estática de `0` referências nas telas ativas, foram removidos para eliminar código morto e acelerar build/manutenção:
+- **Componentes órfãos (5):** `HelpCenter.tsx`, `MemoriaAprendizadoPanel.tsx`, `TerminalIA.tsx`, `WhatsAppStandbySetupCard.tsx`, `ReceiptLightbox.tsx`.
+- **APIs v1 órfãs (13):** `apelidos`, `aprendizado`, `bordero`, `liquidar`, `mensageria`, `nlp`, `pendentes`, `ponto-direto`, `precos-duplos`, `recibo-liquidacao`, `regras-diarias`, `trabalhadores`, `validar`.
+- **Scripts v1/Fly obsoletos (4):** `migrar-sessao-fly-para-supabase.js`, `limparBanco.js`, `seed_oficial.js`, `checkDb.js`.
+- **Preservados intencionalmente:** `ReembolsosPanel.tsx`, `SaudeSistemaPanel.tsx` e `CalendarioVisualObra.tsx` (referenciados por `/caixinha` e `/relatorios`), `.env`, chaves de API e infraestrutura ativa.

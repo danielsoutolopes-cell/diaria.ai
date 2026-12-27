@@ -10,6 +10,8 @@ const BASE_URL = (
 
 const PAGES = [
   '/',
+  '/campo',
+  '/admin-ponto',
   '/diarias',
   '/vales',
   '/caixinha',
@@ -28,6 +30,10 @@ const REDIRECTS_CHECK = [
 ];
 
 const APIS = [
+  '/api/gadap/campo',
+  '/api/gadap/admin',
+  '/api/gadap/fechamento',
+  '/api/gadap/config',
   '/api/diarias',
   '/api/vales-v2',
   '/api/caixa-campo',
