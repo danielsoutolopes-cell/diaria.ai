@@ -799,6 +799,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
       return NextResponse.json({
         ok: true,
+        expense_request_id: ped.id,
         codigo_curto: ped.codigo_curto,
         exige_aprovacao_dono: exigeJoabson,
         waText,

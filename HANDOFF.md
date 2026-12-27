@@ -509,3 +509,14 @@ Após confirmação por busca estática de `0` referências nas telas ativas, fo
 - **APIs v1 órfãs (13):** `apelidos`, `aprendizado`, `bordero`, `liquidar`, `mensageria`, `nlp`, `pendentes`, `ponto-direto`, `precos-duplos`, `recibo-liquidacao`, `regras-diarias`, `trabalhadores`, `validar`.
 - **Scripts v1/Fly obsoletos (4):** `migrar-sessao-fly-para-supabase.js`, `limparBanco.js`, `seed_oficial.js`, `checkDb.js`.
 - **Preservados intencionalmente:** `ReembolsosPanel.tsx`, `SaudeSistemaPanel.tsx` e `CalendarioVisualObra.tsx` (referenciados por `/caixinha` e `/relatorios`), `.env`, chaves de API e infraestrutura ativa.
+
+
+### Fechamento 100% da Spec PWA v3.0 — RBAC + R2 Privado Assinado (27/12/2026)
+- **RBAC Real (`src/lib/gadapAuth.ts`, `src/middleware.ts`, `src/app/api/auth/login/route.ts`):**
+  - Perfis `OWNER` (Daniel/Joabson), `FINANCE_MANAGER` (Patrícia), `FIELD_LEADER` (Gil/Peu/Manoel — senha inicial `Jhoston2026`) e `FIELD_WORKER` (fallback seguro).
+  - Perfis de campo são redirecionados para `/campo` pelo middleware (sem menu admin) e recebem `HTTP 403` + log em `field_time_audit_log` se tentarem acessar `/api/gadap/{admin,fechamento,config}`.
+- **Upload Privado Cloudflare R2 + URL Temporária Assinada (zero chaves novas):**
+  - `src/services/r2Storage.ts`: `uploadGadapPrivateToR2` (prefixo `gadap-ponto-diario/{companyId}/{inicio|fim|nota}/`) e `downloadPrivateFromR2` (e `catch (error: unknown)` strict).
+  - `src/app/api/gadap/midia/route.ts`: upload autenticado e leitura exclusivamente via assinatura temporária HMAC-SHA256 com expiração (`ttl = 900s`).
+  - Integrado em `/campo` (upload automático de fotos início/fim e nota) e `/admin-ponto` (links `Foto INICIO`/`Foto FIM`/`Ver Nota` assinados).
+- Removido também o último diretório legado travado (`src/app/api/relatorio-gerencial`).

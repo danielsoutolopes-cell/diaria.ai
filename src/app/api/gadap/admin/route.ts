@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import { assinarUrlMidia, bloquearSeCampo } from '@/lib/gadapAuth';
 import {
   formatarDataBR,
   formatarMoedaBR,
@@ -79,6 +80,7 @@ interface PedidoRow {
   motivo: string;
   prestacao_status: 'NAO_APLICAVEL' | 'PENDENTE' | 'ENVIADA' | 'CONFERIDA';
   valor_nota_prestada: number | string | null;
+  nota_r2_key?: string | null;
   exige_aprovacao_dono: boolean;
   aprovado_dono_por: string | null;
   selo_geo: string;
@@ -122,6 +124,8 @@ interface AdminPatchBody {
 }
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
+  const denied = await bloquearSeCampo(req, 'gadap_admin');
+  if (denied) return denied;
   try {
     const dataFiltro = req.nextUrl.searchParams.get('data') || getHojeBrasiliaIso();
 
@@ -132,6 +136,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       { data: itemRaw },
       { data: valeRaw },
       { data: pedidoRaw },
+      { data: photosRaw },
       { data: cashRaw },
       { data: auditRaw },
     ] = await Promise.all([
@@ -173,12 +178,18 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       supabaseAdmin
         .from('field_time_expense_requests')
         .select(
-          'id, codigo_curto, worksite_id, employee_id, tipo_pedido, subcategoria, request_date, solicitado_por, valor, motivo, prestacao_status, valor_nota_prestada, exige_aprovacao_dono, aprovado_dono_por, selo_geo, status'
+          'id, codigo_curto, worksite_id, employee_id, tipo_pedido, subcategoria, request_date, solicitado_por, valor, motivo, prestacao_status, valor_nota_prestada, nota_r2_key, exige_aprovacao_dono, aprovado_dono_por, selo_geo, status'
         )
         .eq('company_id', GADAP_COMPANY_ID)
         .order('request_date', { ascending: false })
         .order('created_at', { ascending: false })
         .limit(120),
+      supabaseAdmin
+        .from('field_time_worksite_day_photos')
+        .select('batch_id, tipo_foto, r2_key')
+        .eq('company_id', GADAP_COMPANY_ID)
+        .order('created_at', { ascending: false })
+        .limit(200),
       supabaseAdmin
         .from('field_time_cashbox_movements')
         .select('responsavel_nome, tipo_movimento, valor')
@@ -202,6 +213,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     const batches = (batchRaw || []) as BatchRow[];
     const batchMap = new Map<string, BatchRow>(batches.map((b) => [b.id, b]));
+    const fotosPorBatch = new Map<string, Array<{ tipo: string; url: string }>>();
+    for (const ph of (photosRaw || []) as Array<{ batch_id: string; tipo_foto: string; r2_key: string }>) {
+      if (!ph.r2_key || !ph.r2_key.startsWith('gadap-ponto-diario/')) continue;
+      const list = fotosPorBatch.get(ph.batch_id) || [];
+      list.push({ tipo: ph.tipo_foto, url: assinarUrlMidia(ph.r2_key, 900) });
+      fotosPorBatch.set(ph.batch_id, list);
+    }
 
     const filaPontos: AdminPontoItemDTO[] = ((itemRaw || []) as ItemRow[]).map((i) => {
       const b = batchMap.get(i.batch_id);
@@ -226,6 +244,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         observacao_campo: i.observacao_campo,
         foto_inicio_status: b?.foto_inicio_status || 'PENDENTE',
         foto_fim_status: b?.foto_fim_status || 'PENDENTE',
+        fotos_urls: fotosPorBatch.get(i.batch_id) || [],
         selo_geo: b?.selo_geo || 'SEM_GPS',
         distancia_obra_metros:
           b?.distancia_obra_metros === null || b?.distancia_obra_metros === undefined
@@ -270,6 +289,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       exige_aprovacao_dono: Boolean(p.exige_aprovacao_dono),
       aprovado_dono_por: p.aprovado_dono_por,
       selo_geo: p.selo_geo,
+      nota_url:
+        p.nota_r2_key && p.nota_r2_key.startsWith('gadap-ponto-diario/')
+          ? assinarUrlMidia(p.nota_r2_key, 900)
+          : null,
       status: p.status,
     }));
 
@@ -417,6 +440,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 }
 
 export async function PATCH(req: NextRequest): Promise<NextResponse> {
+  const denied = await bloquearSeCampo(req, 'gadap_admin');
+  if (denied) return denied;
   try {
     const body = (await req.json()) as AdminPatchBody;
     const autor = body.autor?.trim() || 'Patrícia';

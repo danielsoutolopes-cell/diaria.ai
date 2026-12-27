@@ -22,7 +22,7 @@ const MOBILE_TABS = [
 export default function MobileBottomNav() {
   const pathname = usePathname();
 
-  if (pathname === '/login' || pathname.startsWith('/ponto/')) {
+  if (pathname === '/login' || pathname === '/campo' || pathname.startsWith('/campo/') || pathname.startsWith('/ponto/')) {
     return null;
   }
 

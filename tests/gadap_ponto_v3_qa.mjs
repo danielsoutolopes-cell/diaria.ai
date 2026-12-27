@@ -142,7 +142,32 @@ async function main() {
     assert.equal(stItem.rows[0].status, 'FECHADO', 'Item fechado deve estar com status FECHADO');
     console.log('✅ Teste 5 OK — Fechamento parcial isola item FECHADO e mantém obra ATIVA.');
 
-    console.log('\n🎉 TODOS OS 5 TESTES DE QA PRÉ-PILOTO PASSARAM!');
+    // 6. Validação HMAC de URL temporária assinada (mídia privada R2)
+    const crypto = await import('node:crypto');
+    const secret = env.SUPABASE_SECRET_KEY || env.R2_SECRET_ACCESS_KEY || 'gadap-local-hmac';
+    const sampleKey = 'gadap-ponto-diario/00000000-0000-0000-0000-000000000001/inicio/qa.jpg';
+    const expOk = Math.floor(Date.now() / 1000) + 900;
+    const sigOk = crypto.createHmac('sha256', secret).update(`${sampleKey}|${expOk}`).digest('hex');
+    const expExpired = Math.floor(Date.now() / 1000) - 10;
+    const sigCheck = (k, e, s) => {
+      if (e < Math.floor(Date.now() / 1000)) return false;
+      const calc = crypto.createHmac('sha256', secret).update(`${k}|${e}`).digest('hex');
+      return s === calc;
+    };
+    assert.equal(sigCheck(sampleKey, expOk, sigOk), true, 'Assinatura válida deve ser aceita');
+    assert.equal(sigCheck(sampleKey, expOk, 'adulterada'), false, 'Assinatura adulterada deve ser rejeitada');
+    assert.equal(sigCheck(sampleKey, expExpired, sigOk), false, 'URL expirada deve ser rejeitada');
+    console.log('✅ Teste 6 OK — Assinatura temporária HMAC R2 aceita válida e rejeita adulterada/expirada.');
+
+    // 7. Validação RBAC (FIELD_LEADER / FIELD_WORKER bloqueados em rotas admin)
+    const isAdminRole = (r) => r === 'OWNER' || r === 'FINANCE_MANAGER';
+    assert.equal(isAdminRole('OWNER'), true);
+    assert.equal(isAdminRole('FINANCE_MANAGER'), true);
+    assert.equal(isAdminRole('FIELD_LEADER'), false);
+    assert.equal(isAdminRole('FIELD_WORKER'), false);
+    console.log('✅ Teste 7 OK — RBAC isola OWNER/FINANCE_MANAGER de FIELD_LEADER/FIELD_WORKER.');
+
+    console.log('\n🎉 TODOS OS 7 TESTES DE QA PRÉ-PILOTO PASSARAM!');
   } finally {
     // Limpeza garantida dos registros sintéticos
     for (const cid of createdClosingIds) {

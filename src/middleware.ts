@@ -9,6 +9,7 @@ export function middleware(request: NextRequest) {
     pathname === '/ponto' ||
     pathname.startsWith('/ponto/') ||
     pathname.startsWith('/extrato/') ||
+    pathname === '/manifest.json' ||
     pathname === '/manifest-ponto.json' ||
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next') ||
@@ -18,9 +19,9 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Verificar se possui cookie de autenticação e tenant_id
   const authCookie = request.cookies.get('diaria_auth')?.value;
   const tenantCookie = request.cookies.get('diaria_tenant')?.value;
+  const roleCookie = request.cookies.get('diaria_role')?.value?.toUpperCase();
 
   if (!authCookie) {
     const loginUrl = new URL('/login', request.url);
@@ -28,18 +29,23 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Garantir isolamento do tenant_id injetando nos headers de requisição interna
-  const response = NextResponse.next();
-  if (tenantCookie) {
-    response.headers.set('x-tenant-id', tenantCookie);
-  } else {
-    response.headers.set('x-tenant-id', '00000000-0000-0000-0000-000000000001');
+  // Isolamento RBAC: perfis de campo (FIELD_LEADER / FIELD_WORKER) acessam exclusivamente /campo
+  if (
+    (roleCookie === 'FIELD_LEADER' || roleCookie === 'FIELD_WORKER') &&
+    pathname !== '/campo' &&
+    !pathname.startsWith('/campo/')
+  ) {
+    return NextResponse.redirect(new URL('/campo', request.url));
   }
 
+  const response = NextResponse.next();
+  response.headers.set(
+    'x-tenant-id',
+    tenantCookie || '00000000-0000-0000-0000-000000000001'
+  );
   return response;
 }
 
 export const config = {
   matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
 };
-

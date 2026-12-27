@@ -523,7 +523,24 @@ export default function AdminPontoPage() {
                         </td>
                         <td className="py-2.5 px-3">
                           <div className="font-black text-white">{p.employee_nome}</div>
-                          <div className="text-[11px] text-slate-400">{p.obra_nome} ({p.tipo_servico})</div>
+                          <div className="text-[11px] text-slate-400">
+                            {p.obra_nome} ({p.tipo_servico})
+                            {p.fotos_urls && p.fotos_urls.length > 0 && (
+                              <span className="ml-2 inline-flex gap-1.5">
+                                {p.fotos_urls.map((fu, idx) => (
+                                  <a
+                                    key={idx}
+                                    href={fu.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-sky-400 hover:underline font-bold"
+                                  >
+                                    Foto {fu.tipo}
+                                  </a>
+                                ))}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-2.5 px-3">
                           <span className="font-bold">{p.tipo_diaria}</span> · {p.fator_diaria.toFixed(1)}
@@ -649,6 +666,16 @@ export default function AdminPontoPage() {
                       </p>
                       <p className="text-[11px] text-slate-400 truncate">
                         {ped.codigo_curto} • {ped.obra_nome} • {ped.motivo}
+                        {ped.nota_url && (
+                          <a
+                            href={ped.nota_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ml-2 text-sky-400 hover:underline font-bold"
+                          >
+                            Ver Nota
+                          </a>
+                        )}
                       </p>
                     </div>
                     <div className="flex gap-1 shrink-0">

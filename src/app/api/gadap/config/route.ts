@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import { bloquearSeCampo } from '@/lib/gadapAuth';
 import { mascararChavePix, type SettingsV3, type TipoServicoObra } from '@/lib/gadapPontoDomain';
 import {
   carregarSettingsV3,
@@ -65,7 +66,9 @@ type ConfigMutationBody =
       observacao?: string;
     };
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(req: NextRequest): Promise<NextResponse> {
+  const denied = await bloquearSeCampo(req, 'gadap_config');
+  if (denied) return denied;
   try {
     const [
       settings,
@@ -228,6 +231,8 @@ export async function GET(): Promise<NextResponse> {
 }
 
 async function handleMutation(req: NextRequest): Promise<NextResponse> {
+  const denied = await bloquearSeCampo(req, 'gadap_config');
+  if (denied) return denied;
   try {
     const body = (await req.json()) as ConfigMutationBody;
     const autor = body.autor?.trim() || 'Administração';

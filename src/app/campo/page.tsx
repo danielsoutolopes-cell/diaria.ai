@@ -364,6 +364,7 @@ export default function CampoPage() {
       });
       const data = (await res.json()) as {
         ok?: boolean;
+        batch_id?: string;
         codigo_curto?: string;
         waText?: string;
         error?: string;
@@ -372,6 +373,38 @@ export default function CampoPage() {
         setErro(data.error || 'Não foi possível salvar o ponto.');
         setEnviando(false);
         return;
+      }
+
+      // Upload privado para Cloudflare R2 (não bloqueia se falhar)
+      if (data.batch_id) {
+        if (fotoInicioPreview) {
+          void fetch('/api/gadap/midia', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              base64: fotoInicioPreview,
+              tipo: 'INICIO',
+              batch_id: data.batch_id,
+              enviado_por: lancadoPor,
+              latitude: gps?.latitude ?? null,
+              longitude: gps?.longitude ?? null,
+            }),
+          }).catch(() => {});
+        }
+        if (fotoFimPreview) {
+          void fetch('/api/gadap/midia', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              base64: fotoFimPreview,
+              tipo: 'FIM',
+              batch_id: data.batch_id,
+              enviado_por: lancadoPor,
+              latitude: gps?.latitude ?? null,
+              longitude: gps?.longitude ?? null,
+            }),
+          }).catch(() => {});
+        }
       }
 
       const finalWa = data.waText || waLocal;
@@ -531,6 +564,7 @@ export default function CampoPage() {
       });
       const data = (await res.json()) as {
         ok?: boolean;
+        expense_request_id?: string;
         codigo_curto?: string;
         waText?: string;
         waTextPrivado?: string;
@@ -540,6 +574,24 @@ export default function CampoPage() {
         setErro(data.error || 'Erro ao enviar pedido.');
         setEnviando(false);
         return;
+      }
+      if (pedNotaFile && data.expense_request_id) {
+        try {
+          const base64Nota = await comprimirFotoCampo(pedNotaFile);
+          void fetch('/api/gadap/midia', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              base64: base64Nota,
+              tipo: 'NOTA',
+              expense_request_id: data.expense_request_id,
+              enviado_por: lancadoPor,
+              file_name: pedNotaFile.name,
+            }),
+          }).catch(() => {});
+        } catch {
+          // não bloqueia
+        }
       }
       const waEscolhido =
         pedTipo === 'ADIANT_FORMAL' ? data.waTextPrivado || data.waText || '' : data.waText || '';

@@ -1,4 +1,9 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+} from '@aws-sdk/client-s3';
 import crypto from 'crypto';
 
 const accountId =
@@ -69,14 +74,71 @@ export async function uploadToR2(
       key,
       url: fileUrl,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Falha no upload para o Cloudflare R2';
     console.error('Erro no upload para Cloudflare R2:', error);
     return {
       success: false,
       key,
       url: '',
-      error: error?.message || 'Falha no upload para o Cloudflare R2',
+      error: msg,
     };
+  }
+}
+
+/**
+ * Upload privado do módulo GADAP Ponto diário v3.0
+ * Grava em prefixo dedicado `gadap-ponto-diario/{companyId}/{subpasta}/` sem retornar URL pública.
+ */
+export async function uploadGadapPrivateToR2(
+  fileBuffer: Buffer | Uint8Array,
+  companyId: string,
+  subpasta: 'inicio' | 'fim' | 'nota',
+  fileName: string = 'foto.jpg',
+  contentType: string = 'image/jpeg'
+): Promise<{ success: boolean; key: string; error?: string }> {
+  const uniqueId = crypto.randomUUID();
+  const sanitizedName = fileName.replace(/[^a-zA-Z0-9.-]/g, '_');
+  const key = `gadap-ponto-diario/${companyId}/${subpasta}/${Date.now()}-${uniqueId}-${sanitizedName}`;
+
+  try {
+    const command = new PutObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+      Body: fileBuffer,
+      ContentType: contentType,
+    });
+    await r2Client.send(command);
+    return { success: true, key };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Falha no upload privado para o R2';
+    console.error('Erro no upload privado GADAP R2:', error);
+    return { success: false, key, error: msg };
+  }
+}
+
+/**
+ * Download privado de objeto R2 (somente após validar assinatura temporária no servidor)
+ */
+export async function downloadPrivateFromR2(
+  key: string
+): Promise<{ bytes: Uint8Array; contentType: string } | null> {
+  try {
+    const res = await r2Client.send(
+      new GetObjectCommand({
+        Bucket: bucketName,
+        Key: key,
+      })
+    );
+    if (!res.Body) return null;
+    const bytes = await res.Body.transformToByteArray();
+    return {
+      bytes,
+      contentType: res.ContentType || 'image/jpeg',
+    };
+  } catch (error: unknown) {
+    console.error(`Erro ao ler objeto privado ${key} no R2:`, error);
+    return null;
   }
 }
 
@@ -113,9 +175,10 @@ export async function deleteFromR2(fileKey: string): Promise<{ success: boolean;
 
     await r2Client.send(command);
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Falha ao deletar arquivo do R2';
     console.error(`Erro ao excluir chave ${fileKey} no Cloudflare R2:`, error);
-    return { success: false, error: error?.message || 'Falha ao deletar arquivo do R2' };
+    return { success: false, error: msg };
   }
 }
 

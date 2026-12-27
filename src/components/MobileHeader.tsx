@@ -11,7 +11,7 @@ export default function MobileHeader() {
   const pathname = usePathname();
   const [menuAberto, setMenuAberto] = useState(false);
 
-  if (pathname === '/login' || pathname.startsWith('/ponto/')) {
+  if (pathname === '/login' || pathname === '/campo' || pathname.startsWith('/campo/') || pathname.startsWith('/ponto/')) {
     return null;
   }
 

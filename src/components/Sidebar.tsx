@@ -57,7 +57,7 @@ export default function Sidebar() {
     }
   }, []);
 
-  if (pathname === '/login' || pathname.startsWith('/ponto/')) {
+  if (pathname === '/login' || pathname === '/campo' || pathname.startsWith('/campo/') || pathname.startsWith('/ponto/')) {
     return null;
   }
 

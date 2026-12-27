@@ -81,6 +81,7 @@ export interface CampoPedidoDTO {
   exige_aprovacao_dono: boolean;
   aprovado_dono_por: string | null;
   selo_geo: string;
+  nota_url?: string | null;
   status: string;
 }
 
@@ -126,6 +127,7 @@ export interface AdminPontoItemDTO {
   observacao_campo: string | null;
   foto_inicio_status: 'OK' | 'PENDENTE';
   foto_fim_status: 'OK' | 'PENDENTE';
+  fotos_urls?: Array<{ tipo: string; url: string }>;
   selo_geo: string;
   distancia_obra_metros: number | null;
   status: string;

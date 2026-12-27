@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import { bloquearSeCampo } from '@/lib/gadapAuth';
 import {
   GADAP_COMPANY_ID,
   getErrorMessage,
@@ -98,6 +99,8 @@ interface FechamentoPostBody {
 }
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
+  const denied = await bloquearSeCampo(req, 'gadap_fechamento');
+  if (denied) return denied;
   try {
     const sp = req.nextUrl.searchParams;
     const worksiteId = sp.get('worksite_id') || '';
@@ -499,6 +502,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
+  const denied = await bloquearSeCampo(req, 'gadap_fechamento');
+  if (denied) return denied;
   try {
     const body = (await req.json()) as FechamentoPostBody;
     if (!body.periodo_inicio || !body.periodo_fim) {
