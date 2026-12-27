@@ -15,6 +15,7 @@ import {
   Search,
   LogOut,
   QrCode,
+  HelpCircle,
   Sparkles,
 } from 'lucide-react';
 import FarolWhatsApp from '@/components/FarolWhatsApp';
@@ -161,7 +162,7 @@ export default function Sidebar() {
           );
         })}
 
-        <div className="pt-3 mt-3 border-t border-slate-800/80">
+        <div className="pt-3 mt-3 border-t border-slate-800/80 space-y-1">
           <Link
             href="/whatsapp-bot"
             className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
@@ -172,6 +173,17 @@ export default function Sidebar() {
           >
             <QrCode className="w-4 h-4 shrink-0" />
             <span>Conexão WhatsApp</span>
+          </Link>
+          <Link
+            href="/ajuda"
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              pathname === '/ajuda'
+                ? 'bg-slate-800 text-emerald-300'
+                : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+            }`}
+          >
+            <HelpCircle className="w-4 h-4 shrink-0" />
+            <span>Central de Ajuda</span>
           </Link>
         </div>
       </nav>

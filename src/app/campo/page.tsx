@@ -10,6 +10,7 @@ import {
   Copy,
   Car,
   Flag,
+  HelpCircle,
   MapPin,
   Receipt,
   RefreshCw,
@@ -663,7 +664,7 @@ export default function CampoPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <select
               value={lancadoPor}
               onChange={(e) => mudarAutor(e.target.value)}
@@ -674,6 +675,16 @@ export default function CampoPage() {
               <option value="Peu">Peu</option>
               <option value="Manoel">Manoel</option>
             </select>
+
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('gadap:open-help'))}
+              aria-label="Abrir ajuda desta tela"
+              title="Ajuda desta tela (?)"
+              className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-950 border border-slate-700 text-emerald-400 hover:bg-slate-800 cursor-pointer shrink-0"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+            </button>
 
             <span
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-black border ${

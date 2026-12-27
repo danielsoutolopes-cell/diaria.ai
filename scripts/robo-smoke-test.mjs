@@ -20,6 +20,7 @@ const PAGES = [
   '/fechamento',
   '/relatorios',
   '/whatsapp-bot',
+  '/ajuda',
   '/login',
 ];
 

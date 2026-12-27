@@ -19,7 +19,6 @@ const nextConfig = {
       { source: '/pitwall', destination: '/', permanent: false },
       { source: '/config-geral', destination: '/cadastros', permanent: false },
       { source: '/configuracoes', destination: '/cadastros', permanent: false },
-      { source: '/ajuda', destination: '/', permanent: false },
       { source: '/chaves-autorizacao', destination: '/cadastros', permanent: false },
     ];
   },

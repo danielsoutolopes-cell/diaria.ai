@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, Search, Sparkles, X, QrCode } from 'lucide-react';
+import { Menu, Search, Sparkles, X, QrCode, HelpCircle } from 'lucide-react';
 import { JHOSTON_NAV_ITEMS } from '@/components/Sidebar';
 import RadarWhatsAppBell from '@/components/RadarWhatsAppBell';
 
@@ -102,7 +102,7 @@ export default function MobileHeader() {
                   </Link>
                 );
               })}
-              <div className="pt-3 mt-3 border-t border-slate-800">
+              <div className="pt-3 mt-3 border-t border-slate-800 space-y-1">
                 <Link
                   href="/whatsapp-bot"
                   onClick={() => setMenuAberto(false)}
@@ -110,6 +110,14 @@ export default function MobileHeader() {
                 >
                   <QrCode className="w-4 h-4" />
                   Conexão WhatsApp
+                </Link>
+                <Link
+                  href="/ajuda"
+                  onClick={() => setMenuAberto(false)}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-900"
+                >
+                  <HelpCircle className="w-4 h-4" />
+                  Central de Ajuda
                 </Link>
               </div>
             </nav>

@@ -29,11 +29,13 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Isolamento RBAC: perfis de campo (FIELD_LEADER / FIELD_WORKER) acessam exclusivamente /campo
+  // Isolamento RBAC: perfis de campo (FIELD_LEADER / FIELD_WORKER) acessam exclusivamente /campo e /ajuda
   if (
     (roleCookie === 'FIELD_LEADER' || roleCookie === 'FIELD_WORKER') &&
     pathname !== '/campo' &&
-    !pathname.startsWith('/campo/')
+    !pathname.startsWith('/campo/') &&
+    pathname !== '/ajuda' &&
+    !pathname.startsWith('/ajuda/')
   ) {
     return NextResponse.redirect(new URL('/campo', request.url));
   }

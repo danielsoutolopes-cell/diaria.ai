@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
   Check,
@@ -10,11 +11,13 @@ import {
   Download,
   Eye,
   FileSpreadsheet,
+  HelpCircle,
   Lock,
   MapPin,
   Plus,
   Printer,
   RefreshCw,
+  Search,
   Send,
   Settings,
   Sparkles,
@@ -410,6 +413,23 @@ export default function AdminPontoPage() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('gadap:open-command-palette'))}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-800 cursor-pointer"
+              title="Abrir busca rápida (Ctrl + K)"
+            >
+              <Search className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">Ctrl + K</span>
+            </button>
+            <Link
+              href="/ajuda"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-800"
+              title="Abrir Central de Ajuda"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">Ajuda</span>
+            </Link>
             <button
               type="button"
               onClick={() => setModalConsolidado(true)}
