@@ -148,7 +148,13 @@ const SECOES_AJUDA: SecaoAjuda[] = [
       {
         pergunta: 'Quais relatórios existem na aba 3. Extratos?',
         resposta:
-          'Quatro relatórios oficiais prontos para impressão em PDF A4 e exportação CSV (separador ";" em UTF-8 para Excel): Extrato Bancário (Débito/Crédito/Saldo), Custo por Obra, Resumo por Colaborador e Vales & Despesas.',
+          'Quatro relatórios oficiais prontos para impressão em PDF A4 e exportação CSV (separador ";" em UTF-8 para Excel): Extrato Bancário (Débito/Crédito/Saldo), Custo por Obra, Resumo por Colaborador e Caixinha (com saldo ZERADO / Troco em mãos / A reembolsar e histórico completo de movimentações).',
+      },
+      {
+        pergunta: 'Onde registrar o PIX enviado para cobrir reembolso ou zerar o caixinha?',
+        resposta:
+          'Na aba 4. Lançar do /admin-ponto, use o card "Registrar PIX Enviado / Acertar Caixinha": escolha o responsável, o tipo (PIX Enviado, Nota Comprovada, Devolução de Troco ou PIX Diferença), quem enviou, o valor e a descrição. Você também pode clicar em "+ Lançar PIX / Acertar" direto no card do responsável em 3. Extratos → 4. Caixinha.',
+        exemplo: 'Ex.: PIX de R$ 505,00 cobrindo duas despesas (R$ 354,71 + R$ 150,29) zera o saldo em mãos (R$ 0,00).',
       },
     ],
   },

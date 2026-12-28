@@ -44,8 +44,8 @@ const HELP_GUIDES: Record<string, HelpGuide> = {
     passos: [
       'Na aba Fila: confirme/recuse pontos, aplique Bonificação Eventual (motivo obrigatório) e abra o Consolidado do Dia (Diretoria c/ R$ ou Operacional s/ R$).',
       'Na aba Fechar: marque opcionalmente Vales, Adiantamentos Formais ou Parcela de Empréstimo — a obra permanece ATIVA.',
-      'Na aba Extratos: gere os 4 relatórios oficiais em PDF A4 (Imprimir) ou CSV para Excel.',
-      'Na aba Config: capture o GPS presencial das obras, revise colaboradores e revele PIX (auditado).',
+      'Na aba Extratos → 4. Caixinha: acompanhe saldo (ZERADO / Troco em mãos / A reembolsar) e clique em "+ Lançar PIX / Acertar".',
+      'Na aba Lançar: use o card "Registrar PIX Enviado / Acertar Caixinha" para cobrir reembolsos, abater notas ou registrar devolução de troco.',
     ],
   },
   '/': {

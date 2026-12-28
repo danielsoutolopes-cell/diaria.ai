@@ -113,14 +113,39 @@ interface AdminPatchBody {
     | 'EXCECAO'
     | 'APROVAR'
     | 'PAGAR'
-    | 'CONFERIR_NOTA';
+    | 'CONFERIR_NOTA'
+    | 'EDITAR_SOLICITANTE';
   autor?: string;
   perfil?: string;
+  solicitado_por?: string;
   multiplicador_bonificacao?: number;
   abono_bonificacao?: number;
   motivo_bonificacao?: string;
   valor_final?: number;
   motivo_excecao?: string;
+}
+
+type TipoMovimentoCaixinha =
+  | 'SAIDA_ADIANTAMENTO'
+  | 'PRESTACAO_NOTA'
+  | 'DEVOLUCAO'
+  | 'REEMBOLSO_DIFERENCA';
+
+const TIPOS_MOVIMENTO_VALIDOS: TipoMovimentoCaixinha[] = [
+  'SAIDA_ADIANTAMENTO',
+  'PRESTACAO_NOTA',
+  'DEVOLUCAO',
+  'REEMBOLSO_DIFERENCA',
+];
+
+interface AdminPostCaixinhaBody {
+  acao: 'MOVIMENTO_CAIXINHA';
+  responsavel_nome: string;
+  tipo_movimento: TipoMovimentoCaixinha;
+  valor: number;
+  descricao: string;
+  criado_por?: string;
+  expense_request_id?: string | null;
 }
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
@@ -303,7 +328,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     for (const c of (cashRaw || []) as CashboxRow[]) {
       const atual = cashMap.get(c.responsavel_nome) || 0;
       const v = Number(c.valor || 0);
-      if (c.tipo_movimento === 'SAIDA_ADIANTAMENTO') {
+      if (c.tipo_movimento === 'SAIDA_ADIANTAMENTO' || c.tipo_movimento === 'REEMBOLSO_DIFERENCA') {
         cashMap.set(c.responsavel_nome, Number((atual + v).toFixed(2)));
       } else {
         cashMap.set(c.responsavel_nome, Number((atual - v).toFixed(2)));
@@ -606,28 +631,72 @@ export async function PATCH(req: NextRequest): Promise<NextResponse> {
     if (body.entidade === 'PEDIDO') {
       const { data: pedRaw } = await supabaseAdmin
         .from('field_time_expense_requests')
-        .select('id, tipo_pedido, solicitado_por, valor, motivo, prestacao_status, status')
+        .select('id, tipo_pedido, solicitado_por, valor, valor_nota_prestada, motivo, prestacao_status, status')
         .eq('company_id', GADAP_COMPANY_ID)
         .eq('id', body.id)
         .single();
       if (!pedRaw) return NextResponse.json({ error: 'Pedido não encontrado.' }, { status: 404 });
 
-      if (body.acao === 'CONFERIR_NOTA') {
+      if (body.acao === 'EDITAR_SOLICITANTE') {
+        const novoSolicitante = body.solicitado_por?.trim() || '';
+        if (novoSolicitante.length < 2) {
+          return NextResponse.json(
+            { error: 'Informe o nome do solicitante.' },
+            { status: 400 }
+          );
+        }
         await supabaseAdmin
           .from('field_time_expense_requests')
-          .update({ prestacao_status: 'CONFERIDA' })
+          .update({ solicitado_por: novoSolicitante })
           .eq('company_id', GADAP_COMPANY_ID)
           .eq('id', body.id);
 
-        await supabaseAdmin.from('field_time_cashbox_movements').insert({
-          company_id: GADAP_COMPANY_ID,
-          responsavel_nome: pedRaw.solicitado_por,
-          expense_request_id: pedRaw.id,
-          tipo_movimento: 'PRESTACAO_NOTA',
-          valor: Number(pedRaw.valor || 0),
-          descricao: `Nota conferida — ${pedRaw.motivo}`,
-          criado_por: autor,
+        await registrarAuditoriaV3({
+          autor,
+          perfil,
+          acao: 'PEDIDO_EDITAR_SOLICITANTE',
+          entidade: 'field_time_expense_requests',
+          entidadeId: body.id,
+          antesJson: { solicitado_por: pedRaw.solicitado_por },
+          depoisJson: { solicitado_por: novoSolicitante },
         });
+        return NextResponse.json({ ok: true });
+      }
+
+      if (body.acao === 'CONFERIR_NOTA') {
+        if (pedRaw.prestacao_status === 'CONFERIDA') {
+          return NextResponse.json({ ok: true, idempotente: true });
+        }
+
+        const valorNota = Number(pedRaw.valor_nota_prestada ?? pedRaw.valor ?? 0);
+        await supabaseAdmin
+          .from('field_time_expense_requests')
+          .update({
+            prestacao_status: 'CONFERIDA',
+            valor_nota_prestada: valorNota,
+          })
+          .eq('company_id', GADAP_COMPANY_ID)
+          .eq('id', body.id);
+
+        const { data: movExistente } = await supabaseAdmin
+          .from('field_time_cashbox_movements')
+          .select('id')
+          .eq('company_id', GADAP_COMPANY_ID)
+          .eq('expense_request_id', pedRaw.id)
+          .eq('tipo_movimento', 'PRESTACAO_NOTA')
+          .maybeSingle();
+
+        if (!movExistente) {
+          await supabaseAdmin.from('field_time_cashbox_movements').insert({
+            company_id: GADAP_COMPANY_ID,
+            responsavel_nome: pedRaw.solicitado_por,
+            expense_request_id: pedRaw.id,
+            tipo_movimento: 'PRESTACAO_NOTA',
+            valor: valorNota,
+            descricao: `Nota conferida — ${pedRaw.motivo}`,
+            criado_por: autor,
+          });
+        }
 
         await registrarAuditoriaV3({
           autor,
@@ -637,6 +706,14 @@ export async function PATCH(req: NextRequest): Promise<NextResponse> {
           entidadeId: body.id,
         });
         return NextResponse.json({ ok: true });
+      }
+
+      // Idempotência para clique duplo em PAGAR
+      if (
+        body.acao === 'PAGAR' &&
+        (pedRaw.status === 'PAGO' || pedRaw.status === 'FECHADO')
+      ) {
+        return NextResponse.json({ ok: true, idempotente: true });
       }
 
       const novoStatus =
@@ -652,17 +729,27 @@ export async function PATCH(req: NextRequest): Promise<NextResponse> {
         .eq('company_id', GADAP_COMPANY_ID)
         .eq('id', body.id);
 
-      // Ao pagar ADIANT_VIAGEM, registra saída no livro-razão da caixinha
+      // Ao pagar ADIANT_VIAGEM, registra saída no livro-razão da caixinha (sem duplicar)
       if (body.acao === 'PAGAR' && pedRaw.tipo_pedido === 'ADIANT_VIAGEM') {
-        await supabaseAdmin.from('field_time_cashbox_movements').insert({
-          company_id: GADAP_COMPANY_ID,
-          responsavel_nome: pedRaw.solicitado_por,
-          expense_request_id: pedRaw.id,
-          tipo_movimento: 'SAIDA_ADIANTAMENTO',
-          valor: Number(pedRaw.valor || 0),
-          descricao: `Adiantamento viagem — ${pedRaw.motivo}`,
-          criado_por: autor,
-        });
+        const { data: saidaExistente } = await supabaseAdmin
+          .from('field_time_cashbox_movements')
+          .select('id')
+          .eq('company_id', GADAP_COMPANY_ID)
+          .eq('expense_request_id', pedRaw.id)
+          .eq('tipo_movimento', 'SAIDA_ADIANTAMENTO')
+          .maybeSingle();
+
+        if (!saidaExistente) {
+          await supabaseAdmin.from('field_time_cashbox_movements').insert({
+            company_id: GADAP_COMPANY_ID,
+            responsavel_nome: pedRaw.solicitado_por,
+            expense_request_id: pedRaw.id,
+            tipo_movimento: 'SAIDA_ADIANTAMENTO',
+            valor: Number(pedRaw.valor || 0),
+            descricao: `Adiantamento viagem — ${pedRaw.motivo}`,
+            criado_por: autor,
+          });
+        }
       }
 
       await registrarAuditoriaV3({
@@ -678,6 +765,105 @@ export async function PATCH(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Entidade inválida.' }, { status: 400 });
   } catch (err) {
     console.error('[PATCH /api/gadap/admin]', err);
+    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest): Promise<NextResponse> {
+  const denied = await bloquearSeCampo(req, 'gadap_admin');
+  if (denied) return denied;
+  try {
+    const body = (await req.json()) as AdminPostCaixinhaBody;
+    if (body.acao !== 'MOVIMENTO_CAIXINHA') {
+      return NextResponse.json({ error: 'Ação inválida.' }, { status: 400 });
+    }
+
+    const responsavelNome = body.responsavel_nome?.trim() || '';
+    const descricao = body.descricao?.trim() || '';
+    const criadoPor = body.criado_por?.trim() || 'Patrícia';
+    const valor = Number(body.valor);
+
+    if (!responsavelNome) {
+      return NextResponse.json(
+        { error: 'Informe o responsável do caixinha.' },
+        { status: 400 }
+      );
+    }
+    if (!TIPOS_MOVIMENTO_VALIDOS.includes(body.tipo_movimento)) {
+      return NextResponse.json(
+        { error: 'Tipo de movimento inválido.' },
+        { status: 400 }
+      );
+    }
+    if (!Number.isFinite(valor) || valor <= 0) {
+      return NextResponse.json(
+        { error: 'Informe um valor maior que zero.' },
+        { status: 400 }
+      );
+    }
+    if (descricao.length < 3) {
+      return NextResponse.json(
+        { error: 'Informe uma descrição com pelo menos 3 caracteres.' },
+        { status: 400 }
+      );
+    }
+
+    const { data: empMatch } = await supabaseAdmin
+      .from('field_time_employees')
+      .select('id')
+      .eq('company_id', GADAP_COMPANY_ID)
+      .ilike('nome', `%${responsavelNome}%`)
+      .limit(1)
+      .maybeSingle();
+
+    const { data: movCriado, error: insertError } = await supabaseAdmin
+      .from('field_time_cashbox_movements')
+      .insert({
+        company_id: GADAP_COMPANY_ID,
+        responsavel_employee_id: empMatch?.id || null,
+        responsavel_nome: responsavelNome,
+        expense_request_id: body.expense_request_id || null,
+        tipo_movimento: body.tipo_movimento,
+        valor: Number(valor.toFixed(2)),
+        descricao,
+        criado_por: criadoPor,
+      })
+      .select('id, responsavel_nome, tipo_movimento, valor, descricao, criado_por, created_at')
+      .single();
+
+    if (insertError) {
+      return NextResponse.json({ error: insertError.message }, { status: 400 });
+    }
+
+    if (body.expense_request_id && body.tipo_movimento === 'PRESTACAO_NOTA') {
+      await supabaseAdmin
+        .from('field_time_expense_requests')
+        .update({
+          prestacao_status: 'CONFERIDA',
+          valor_nota_prestada: Number(valor.toFixed(2)),
+        })
+        .eq('company_id', GADAP_COMPANY_ID)
+        .eq('id', body.expense_request_id);
+    }
+
+    await registrarAuditoriaV3({
+      autor: criadoPor,
+      perfil: 'OWNER',
+      acao: `CAIXINHA_${body.tipo_movimento}`,
+      entidade: 'field_time_cashbox_movements',
+      entidadeId: movCriado?.id || null,
+      depoisJson: {
+        responsavel_nome: responsavelNome,
+        tipo_movimento: body.tipo_movimento,
+        valor: Number(valor.toFixed(2)),
+        descricao,
+        expense_request_id: body.expense_request_id || null,
+      },
+    });
+
+    return NextResponse.json({ ok: true, movimento: movCriado }, { status: 201 });
+  } catch (err) {
+    console.error('[POST /api/gadap/admin]', err);
     return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
   }
 }

@@ -7,6 +7,7 @@ import {
   registrarAuditoriaV3,
 } from '@/lib/gadapServerHelpers';
 import type {
+  CashboxMovementDTO,
   ExtratoBancarioLinhaDTO,
   FechamentoGetResponseDTO,
   FechamentoPreviaItemDTO,
@@ -179,8 +180,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         .order('numero_parcela', { ascending: true }),
       supabaseAdmin
         .from('field_time_cashbox_movements')
-        .select('responsavel_nome, tipo_movimento, valor')
-        .eq('company_id', GADAP_COMPANY_ID),
+        .select('id, responsavel_nome, expense_request_id, tipo_movimento, valor, descricao, criado_por, created_at')
+        .eq('company_id', GADAP_COMPANY_ID)
+        .order('created_at', { ascending: false })
+        .limit(100),
       supabaseAdmin
         .from('field_time_closings')
         .select('*')
@@ -430,24 +433,35 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       .sort((a, b) => b.total - a.total);
 
     // 4. Relatório Caixinha & Prestações
+    const cashRows = (cashRaw || []) as Array<{
+      id: string;
+      responsavel_nome: string;
+      expense_request_id: string | null;
+      tipo_movimento: 'SAIDA_ADIANTAMENTO' | 'PRESTACAO_NOTA' | 'DEVOLUCAO' | 'REEMBOLSO_DIFERENCA';
+      valor: number | string;
+      descricao: string;
+      criado_por: string;
+      created_at: string;
+    }>;
+
     const cashAgg = new Map<
       string,
       { saidas: number; notasPrestadas: number; devolucoes: number; pendentesNota: number }
     >();
-    for (const c of (cashRaw || []) as Array<{
-      responsavel_nome: string;
-      tipo_movimento: string;
-      valor: number | string;
-    }>) {
+    for (const c of cashRows) {
       const k = c.responsavel_nome;
       if (!cashAgg.has(k)) {
         cashAgg.set(k, { saidas: 0, notasPrestadas: 0, devolucoes: 0, pendentesNota: 0 });
       }
       const entry = cashAgg.get(k)!;
       const v = Number(c.valor || 0);
-      if (c.tipo_movimento === 'SAIDA_ADIANTAMENTO') entry.saidas += v;
-      else if (c.tipo_movimento === 'PRESTACAO_NOTA') entry.notasPrestadas += v;
-      else if (c.tipo_movimento === 'DEVOLUCAO') entry.devolucoes += v;
+      if (c.tipo_movimento === 'SAIDA_ADIANTAMENTO' || c.tipo_movimento === 'REEMBOLSO_DIFERENCA') {
+        entry.saidas += v;
+      } else if (c.tipo_movimento === 'PRESTACAO_NOTA') {
+        entry.notasPrestadas += v;
+      } else if (c.tipo_movimento === 'DEVOLUCAO') {
+        entry.devolucoes += v;
+      }
     }
     for (const p of allPedidos) {
       if (p.tipo_pedido === 'ADIANT_VIAGEM' && p.prestacao_status === 'PENDENTE') {
@@ -466,6 +480,17 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       devolucoes: Number(v.devolucoes.toFixed(2)),
       saldoEmMaos: Number((v.saidas - v.notasPrestadas - v.devolucoes).toFixed(2)),
       pendentesNota: v.pendentesNota,
+    }));
+
+    const movimentosCaixinha: CashboxMovementDTO[] = cashRows.map((c) => ({
+      id: c.id,
+      responsavel_nome: c.responsavel_nome,
+      expense_request_id: c.expense_request_id,
+      tipo_movimento: c.tipo_movimento,
+      valor: Number(c.valor || 0),
+      descricao: c.descricao,
+      criado_por: c.criado_por,
+      created_at: c.created_at,
     }));
 
     const fechamentosAnteriores = ((closingsRaw || []) as ClosingRow[]).map((cl) => ({
@@ -491,6 +516,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       extratoBancario,
       relatorioObras,
       relatorioCaixinha,
+      movimentosCaixinha,
       fechamentosAnteriores,
     };
 

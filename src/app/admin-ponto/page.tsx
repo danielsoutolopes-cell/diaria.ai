@@ -105,6 +105,17 @@ export default function AdminPontoPage() {
   const [lanValor, setLanValor] = useState('');
   const [lanMotivo, setLanMotivo] = useState('');
 
+  // Acerto de Caixinha / PIX de Reembolso
+  const [caixResp, setCaixResp] = useState('Peu');
+  const [caixTipo, setCaixTipo] = useState<
+    'SAIDA_ADIANTAMENTO' | 'PRESTACAO_NOTA' | 'DEVOLUCAO' | 'REEMBOLSO_DIFERENCA'
+  >('SAIDA_ADIANTAMENTO');
+  const [caixCriadoPor, setCaixCriadoPor] = useState('Patrícia');
+  const [caixValor, setCaixValor] = useState('');
+  const [caixDesc, setCaixDesc] = useState('');
+  const [salvandoCaixinha, setSalvandoCaixinha] = useState(false);
+  const [acaoEmAndamentoId, setAcaoEmAndamentoId] = useState<string | null>(null);
+
   // Aba Config
   const [pixRevelados, setPixRevelados] = useState<Record<string, string>>({});
   const [obraFormNome, setObraFormNome] = useState('');
@@ -154,19 +165,26 @@ export default function AdminPontoPage() {
   }, [carregarTudo]);
 
   const patchAdmin = async (payload: Record<string, unknown>, okMsg: string) => {
-    const res = await fetch('/api/gadap/admin', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...payload, autor: 'Patrícia', perfil: 'OWNER' }),
-    });
-    const d = (await res.json()) as { error?: string };
-    if (!res.ok) {
-      setErro(d.error || 'Erro ao executar ação.');
-      return false;
+    const idLock = typeof payload.id === 'string' ? payload.id : null;
+    if (idLock && acaoEmAndamentoId === idLock) return false;
+    if (idLock) setAcaoEmAndamentoId(idLock);
+    try {
+      const res = await fetch('/api/gadap/admin', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, autor: 'Patrícia', perfil: 'OWNER' }),
+      });
+      const d = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setErro(d.error || 'Erro ao executar ação.');
+        return false;
+      }
+      avisar(okMsg);
+      await carregarTudo();
+      return true;
+    } finally {
+      if (idLock) setAcaoEmAndamentoId(null);
     }
-    avisar(okMsg);
-    await carregarTudo();
-    return true;
   };
 
   const aplicarBonificacao = async () => {
@@ -350,6 +368,42 @@ export default function AdminPontoPage() {
       setLanMotivo('');
       avisar('Despesa lançada na fila!');
       await carregarTudo();
+    }
+  };
+
+  const registrarMovimentoCaixinha = async () => {
+    setErro(null);
+    const val = Number(caixValor);
+    if (!caixResp.trim() || !Number.isFinite(val) || val <= 0 || caixDesc.trim().length < 3) {
+      setErro('Informe responsável, valor maior que zero e descrição (mín. 3 caracteres).');
+      return;
+    }
+    if (salvandoCaixinha) return;
+    setSalvandoCaixinha(true);
+    try {
+      const res = await fetch('/api/gadap/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          acao: 'MOVIMENTO_CAIXINHA',
+          responsavel_nome: caixResp.trim(),
+          tipo_movimento: caixTipo,
+          valor: val,
+          descricao: caixDesc.trim(),
+          criado_por: caixCriadoPor,
+        }),
+      });
+      const d = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setErro(d.error || 'Erro ao registrar movimento no caixinha.');
+        return;
+      }
+      setCaixValor('');
+      setCaixDesc('');
+      avisar(`Movimento de ${formatarMoedaBR(val)} registrado no caixinha de ${caixResp.trim()}!`);
+      await carregarTudo();
+    } finally {
+      setSalvandoCaixinha(false);
     }
   };
 
@@ -685,7 +739,13 @@ export default function AdminPontoPage() {
                         )}
                       </p>
                       <p className="text-[11px] text-slate-400 truncate">
-                        {ped.codigo_curto} • {ped.obra_nome} • {ped.motivo}
+                        {ped.codigo_curto} • {ped.solicitado_por} • {ped.obra_nome} • {ped.motivo} •{' '}
+                        <span className="font-bold text-slate-300">{ped.status}</span>
+                        {ped.tipo_pedido === 'ADIANT_VIAGEM' && (
+                          <span className="ml-1.5 text-amber-300 font-bold">
+                            Nota: {ped.prestacao_status}
+                          </span>
+                        )}
                         {ped.nota_url && (
                           <a
                             href={ped.nota_url}
@@ -702,19 +762,21 @@ export default function AdminPontoPage() {
                       {ped.status === 'AGUARDANDO' && (
                         <button
                           type="button"
+                          disabled={acaoEmAndamentoId === ped.id}
                           onClick={() => void patchAdmin({ entidade: 'PEDIDO', id: ped.id, acao: 'PAGAR' }, 'Pedido pago!')}
-                          className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold cursor-pointer"
+                          className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold cursor-pointer disabled:opacity-50"
                         >
                           Pagar
                         </button>
                       )}
-                      {ped.prestacao_status === 'ENVIADA' && (
+                      {ped.tipo_pedido === 'ADIANT_VIAGEM' && ped.prestacao_status !== 'CONFERIDA' && (
                         <button
                           type="button"
-                          onClick={() => void patchAdmin({ entidade: 'PEDIDO', id: ped.id, acao: 'CONFERIR_NOTA' }, 'Nota conferida!')}
-                          className="px-2 py-1 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold cursor-pointer"
+                          disabled={acaoEmAndamentoId === ped.id}
+                          onClick={() => void patchAdmin({ entidade: 'PEDIDO', id: ped.id, acao: 'CONFERIR_NOTA' }, 'Nota conferida e abatida no caixinha!')}
+                          className="px-2 py-1 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold cursor-pointer disabled:opacity-50"
                         >
-                          Conferir Nota
+                          Baixar / Conferir Nota
                         </button>
                       )}
                     </div>
@@ -941,19 +1003,134 @@ export default function AdminPontoPage() {
             )}
 
             {relatorioTipo === 'caixinha' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {fechData.relatorioCaixinha.map((c) => (
-                  <div key={c.responsavel} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1.5 text-xs">
-                    <div className="flex items-center gap-2 font-black text-white">
-                      <Wallet className="w-4 h-4 text-emerald-400" />
-                      {c.responsavel}
-                    </div>
-                    <p className="text-slate-400">Saídas: <strong className="text-white tabular-nums">{formatarMoedaBR(c.saidas)}</strong></p>
-                    <p className="text-slate-400">Notas prestadas: <strong className="text-emerald-300 tabular-nums">{formatarMoedaBR(c.notasPrestadas)}</strong></p>
-                    <p className="text-slate-400">Saldo em mãos: <strong className="text-amber-300 tabular-nums">{formatarMoedaBR(c.saldoEmMaos)}</strong></p>
-                    <p className="text-[11px] text-rose-300">{c.pendentesNota} nota(s) pendente(s)</p>
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {fechData.relatorioCaixinha.map((c) => {
+                    const zerado = Math.abs(c.saldoEmMaos) < 0.01;
+                    const positivo = c.saldoEmMaos >= 0.01;
+                    return (
+                      <div key={c.responsavel} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 font-black text-white">
+                            <Wallet className="w-4 h-4 text-emerald-400" />
+                            {c.responsavel}
+                          </div>
+                          {zerado ? (
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black">
+                              ZERADO
+                            </span>
+                          ) : positivo ? (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-black">
+                              Troco em mãos
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-black">
+                              A reembolsar
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-slate-400">PIX Enviados (Empresa): <strong className="text-emerald-300 tabular-nums">{formatarMoedaBR(c.saidas)}</strong></p>
+                        <p className="text-slate-400">Notas Comprovadas: <strong className="text-white tabular-nums">{formatarMoedaBR(c.notasPrestadas)}</strong></p>
+                        <p className="text-slate-400">Devoluções: <strong className="text-sky-300 tabular-nums">{formatarMoedaBR(c.devolucoes)}</strong></p>
+                        <p className="text-slate-400">
+                          Saldo em Mãos:{' '}
+                          <strong className={`tabular-nums ${zerado ? 'text-emerald-300' : positivo ? 'text-amber-300' : 'text-rose-300'}`}>
+                            {formatarMoedaBR(c.saldoEmMaos)}
+                          </strong>
+                        </p>
+                        <p className="text-[11px] text-rose-300">{c.pendentesNota} nota(s) pendente(s)</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCaixResp(c.responsavel);
+                            setAba('lancar');
+                          }}
+                          className="w-full mt-1 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[11px] font-black cursor-pointer print:hidden"
+                        >
+                          + Lançar PIX / Acertar
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Extrato de Movimentações do Caixinha */}
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
+                  <div className="p-4 border-b border-slate-800">
+                    <h3 className="text-sm font-black text-white">
+                      Extrato de Movimentações do Caixinha ({fechData.movimentosCaixinha?.length || 0})
+                    </h3>
                   </div>
-                ))}
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="bg-slate-950 text-slate-400 uppercase text-[10px] font-black">
+                        <th className="py-2.5 px-3">Data / Hora</th>
+                        <th className="py-2.5 px-3">Responsável</th>
+                        <th className="py-2.5 px-3">Tipo</th>
+                        <th className="py-2.5 px-3">Descrição</th>
+                        <th className="py-2.5 px-3">Criado por</th>
+                        <th className="py-2.5 px-3 text-right">Valor</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800">
+                      {(fechData.movimentosCaixinha || []).map((m) => {
+                        const entrada =
+                          m.tipo_movimento === 'SAIDA_ADIANTAMENTO' ||
+                          m.tipo_movimento === 'REEMBOLSO_DIFERENCA';
+                        const labelTipo =
+                          m.tipo_movimento === 'SAIDA_ADIANTAMENTO'
+                            ? 'PIX Enviado (+)'
+                            : m.tipo_movimento === 'REEMBOLSO_DIFERENCA'
+                              ? 'PIX Diferença (+)'
+                              : m.tipo_movimento === 'PRESTACAO_NOTA'
+                                ? 'Nota Comprovada (−)'
+                                : 'Devolução Troco (−)';
+                        return (
+                          <tr key={m.id}>
+                            <td className="py-2 px-3 tabular-nums text-slate-300 whitespace-nowrap">
+                              {new Date(m.created_at).toLocaleString('pt-BR', {
+                                timeZone: 'America/Sao_Paulo',
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </td>
+                            <td className="py-2 px-3 font-black text-white">{m.responsavel_nome}</td>
+                            <td className="py-2 px-3 whitespace-nowrap">
+                              <span
+                                className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                                  entrada
+                                    ? 'bg-emerald-500/15 text-emerald-300'
+                                    : 'bg-sky-500/15 text-sky-300'
+                                }`}
+                              >
+                                {labelTipo}
+                              </span>
+                            </td>
+                            <td className="py-2 px-3 text-slate-300">{m.descricao}</td>
+                            <td className="py-2 px-3 text-slate-400">{m.criado_por}</td>
+                            <td
+                              className={`py-2 px-3 text-right tabular-nums font-black whitespace-nowrap ${
+                                entrada ? 'text-emerald-300' : 'text-sky-300'
+                              }`}
+                            >
+                              {entrada ? '+' : '−'} {formatarMoedaBR(m.valor)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {(fechData.movimentosCaixinha || []).length === 0 && (
+                        <tr>
+                          <td colSpan={6} className="py-6 text-center text-slate-500">
+                            Nenhuma movimentação registrada no caixinha ainda.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 
@@ -1024,6 +1201,101 @@ export default function AdminPontoPage() {
               <button type="button" onClick={() => void lancarDespesaAdmin()} className="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs cursor-pointer">
                 Salvar Despesa
               </button>
+            </div>
+
+            <div className="md:col-span-2 bg-slate-900 border border-emerald-500/40 rounded-2xl p-5 space-y-4">
+              <div>
+                <h2 className="text-sm font-black text-white flex items-center gap-2">
+                  <Wallet className="w-4 h-4 text-emerald-400" />
+                  Registrar PIX Enviado / Acertar Caixinha (Patrícia / Joabson)
+                </h2>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Lance aqui o PIX enviado para cobrir reembolsos, suprir o caixinha, abater notas comprovadas ou registrar devolução de troco.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase text-slate-400">Responsável</label>
+                  <select
+                    value={caixResp}
+                    onChange={(e) => setCaixResp(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold"
+                  >
+                    <option value="Peu">Peu</option>
+                    <option value="Gil">Gil</option>
+                    <option value="Manoel">Manoel</option>
+                    {cfgData.employees.map((e) => (
+                      <option key={e.id} value={e.nome}>{e.nome}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase text-slate-400">Tipo de Movimento</label>
+                  <select
+                    value={caixTipo}
+                    onChange={(e) =>
+                      setCaixTipo(
+                        e.target.value as
+                          | 'SAIDA_ADIANTAMENTO'
+                          | 'PRESTACAO_NOTA'
+                          | 'DEVOLUCAO'
+                          | 'REEMBOLSO_DIFERENCA'
+                      )
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold"
+                  >
+                    <option value="SAIDA_ADIANTAMENTO">PIX Enviado — Cobertura de Reembolso / Suprimento (+)</option>
+                    <option value="PRESTACAO_NOTA">Nota / Despesa Comprovada — Abater Caixinha (−)</option>
+                    <option value="DEVOLUCAO">Devolução de Troco Recebida — Abater Caixinha (−)</option>
+                    <option value="REEMBOLSO_DIFERENCA">PIX de Reembolso / Cobertura de Diferença (+)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase text-slate-400">Quem enviou / conferiu</label>
+                  <select
+                    value={caixCriadoPor}
+                    onChange={(e) => setCaixCriadoPor(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold"
+                  >
+                    <option value="Patrícia">Patrícia</option>
+                    <option value="Joabson">Joabson</option>
+                    <option value="Daniel">Daniel</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase text-slate-400">Valor (R$)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    placeholder="Ex.: 505.00"
+                    value={caixValor}
+                    onChange={(e) => setCaixValor(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs tabular-nums font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3">
+                <input
+                  type="text"
+                  placeholder="Descrição / Referência (ex.: PIX R$ 505,00 cobrindo Combustível + Material)"
+                  value={caixDesc}
+                  onChange={(e) => setCaixDesc(e.target.value)}
+                  className="flex-1 px-3 py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs"
+                />
+                <button
+                  type="button"
+                  disabled={salvandoCaixinha}
+                  onClick={() => void registrarMovimentoCaixinha()}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {salvandoCaixinha ? 'Registrando...' : 'Registrar no Caixinha'}
+                </button>
+              </div>
             </div>
           </div>
         )}

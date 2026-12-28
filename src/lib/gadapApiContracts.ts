@@ -197,6 +197,17 @@ export interface ExtratoBancarioLinhaDTO {
   status: string;
 }
 
+export interface CashboxMovementDTO {
+  id: string;
+  responsavel_nome: string;
+  expense_request_id: string | null;
+  tipo_movimento: 'SAIDA_ADIANTAMENTO' | 'PRESTACAO_NOTA' | 'DEVOLUCAO' | 'REEMBOLSO_DIFERENCA';
+  valor: number;
+  descricao: string;
+  criado_por: string;
+  created_at: string;
+}
+
 export interface FechamentoGetResponseDTO {
   previaFechamento: FechamentoPreviaItemDTO[];
   pendencias: {
@@ -225,6 +236,7 @@ export interface FechamentoGetResponseDTO {
     saldoEmMaos: number;
     pendentesNota: number;
   }>;
+  movimentosCaixinha: CashboxMovementDTO[];
   fechamentosAnteriores: Array<{
     id: string;
     worksite_id: string | null;
